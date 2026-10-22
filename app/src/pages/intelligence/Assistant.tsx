@@ -109,7 +109,7 @@ export default function Assistant() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
           />
-          <button type="submit" className="bg-brand-600 text-white text-sm rounded-lg px-4 font-medium hover:bg-brand-700">Ask</button>
+          <button type="submit" className="bg-slate-900 text-white text-sm rounded-full px-5 font-medium hover:bg-black">Ask</button>
         </form>
       </Card>
       <Card className="p-4 mt-4">

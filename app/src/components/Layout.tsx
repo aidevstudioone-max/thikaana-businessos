@@ -18,12 +18,12 @@ function itemMatches(path: string, pathname: string) {
 }
 
 const navItemCls = (isActive: boolean, muted = false) =>
-  `flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-sm nav-liquid ${
+  `flex items-center gap-2.5 px-3 py-2 rounded-full text-sm nav-liquid ${
     isActive
-      ? 'nav-liquid-active text-white'
+      ? 'nav-liquid-active text-white font-medium'
       : muted
-      ? 'text-slate-400 hover:text-slate-100'
-      : 'text-slate-200 hover:text-white'
+      ? 'text-slate-500 hover:text-slate-900'
+      : 'text-slate-700 hover:text-slate-900'
   }`
 
 export default function Layout() {
@@ -83,12 +83,17 @@ export default function Layout() {
   }
 
   const sidebar = (
-    <aside className="w-64 shrink-0 bg-slate-900 text-slate-200 flex flex-col h-full">
-      <div className="h-14 flex items-center gap-2 px-4 border-b border-slate-800 shrink-0">
-        <span className="text-xl">🧩</span>
-        <span className="font-bold text-white text-sm leading-tight">Thikaana BusinessOS</span>
+    <aside className="w-64 shrink-0 glass-card rounded-3xl text-slate-700 flex flex-col h-full">
+      <div className="h-16 flex items-center gap-2.5 px-4 shrink-0">
+        <span className="grid place-items-center w-9 h-9 rounded-full bg-gradient-to-br from-brand-400 to-brand-600 text-white font-bold text-sm shadow-[0_4px_12px_-2px_rgba(232,70,30,0.5)]">
+          T
+        </span>
+        <span className="leading-tight">
+          <span className="block font-semibold text-slate-900 text-sm tracking-tight">BusinessOS</span>
+          <span className="block text-[11px] text-slate-400">by Thikaana</span>
+        </span>
       </div>
-      <nav className="flex-1 overflow-y-auto py-3 px-2.5 space-y-1.5">
+      <nav className="flex-1 overflow-y-auto soft-scroll pb-3 px-2.5 space-y-1">
         {visibleSections.map((section, i) => {
           if (!section.title) {
             return (
@@ -116,8 +121,8 @@ export default function Layout() {
             <div key={i}>
               <button
                 onClick={() => toggleSection(section.title)}
-                className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl nav-liquid text-xs font-extrabold uppercase tracking-wider ${
-                  expanded || isActiveSection ? 'text-brand-300' : 'text-brand-400'
+                className={`w-full flex items-center justify-between px-3 py-2 mt-1 rounded-full nav-liquid text-[11px] font-bold uppercase tracking-wider ${
+                  expanded || isActiveSection ? 'text-brand-600' : 'text-slate-400'
                 }`}
               >
                 <span>{section.title}</span>
@@ -147,55 +152,80 @@ export default function Layout() {
           )
         })}
       </nav>
-      <div className="px-3 py-2 border-t border-slate-800 text-[11px] text-slate-500">Demo data · no live database</div>
+      <div className="mx-3 mb-3 flex items-center gap-2 rounded-2xl bg-field px-3 py-2 text-[11px] text-slate-500">
+        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+        Demo data · no live database
+      </div>
     </aside>
   )
 
   return (
-    <div className="flex h-screen bg-slate-50 text-slate-800">
-      <div className="hidden lg:block">{sidebar}</div>
+    <div className="h-screen bg-canvas p-0 sm:p-3 lg:p-4 text-slate-800">
+      <div className="flex h-full gap-4 bg-panel sm:rounded-[28px] p-3 sm:p-4 shadow-[0_30px_80px_-40px_rgba(15,23,42,0.35)]">
+        <div className="hidden lg:block h-full">{sidebar}</div>
 
-      {open && (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-slate-900/50" onClick={() => setOpen(false)} />
-          <div className="absolute left-0 top-0 h-full">{sidebar}</div>
-        </div>
-      )}
-
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-14 bg-white border-b border-slate-200 flex items-center justify-between px-4 sm:px-5 shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
-            <button className="lg:hidden text-slate-500" onClick={() => setOpen(true)}>
-              <Icon name="Menu" />
-            </button>
-            <div className="text-sm text-slate-500 truncate">
-              {company.name} <span className="text-slate-300 hidden sm:inline">/ {company.tagline}</span>
+        {open && (
+          <div className="fixed inset-0 z-40 lg:hidden">
+            <div className="absolute inset-0 bg-slate-900/30 backdrop-blur-sm" onClick={() => setOpen(false)} />
+            <div className="absolute left-3 top-3 bottom-3 bg-white rounded-3xl" style={{ animation: 'popUp .2s ease both' }}>
+              {sidebar}
             </div>
           </div>
-          <div className="flex items-center gap-3 sm:gap-4">
-            <NavLink to="/notifications" className="relative text-slate-500 hover:text-slate-800">
-              <Icon name="Bell" />
-              {unread > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 bg-red-500 text-white text-[10px] rounded-full w-4 h-4 flex items-center justify-center">
-                  {unread}
+        )}
+
+        <div className="flex-1 flex flex-col min-w-0">
+          <header className="flex items-center justify-between gap-3 mb-4 shrink-0">
+            <div className="flex items-center gap-2 min-w-0">
+              <button
+                className="lg:hidden glass-card rounded-full w-10 h-10 grid place-items-center text-slate-600 shrink-0"
+                onClick={() => setOpen(true)}
+                aria-label="Open menu"
+              >
+                <Icon name="Menu" />
+              </button>
+              <div className="glass-card rounded-full px-4 py-2 min-w-0 text-sm truncate">
+                <span className="font-semibold text-slate-900">{company.name}</span>
+                <span className="text-slate-400 hidden md:inline"> · {company.tagline}</span>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <div className="glass-card rounded-full flex items-center p-1">
+                <NavLink
+                  to="/notifications"
+                  className="relative w-8 h-8 grid place-items-center rounded-full text-slate-500 hover:bg-field hover:text-slate-900"
+                  aria-label="Notifications"
+                >
+                  <Icon name="Bell" size={16} />
+                  {unread > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 bg-brand-600 text-white text-[10px] font-semibold rounded-full min-w-[1rem] h-4 px-1 flex items-center justify-center ring-2 ring-white">
+                      {unread}
+                    </span>
+                  )}
+                </NavLink>
+                <button
+                  onClick={handleLogout}
+                  className="w-8 h-8 grid place-items-center rounded-full text-slate-500 hover:bg-red-50 hover:text-red-600"
+                  title="Logout"
+                  aria-label="Logout"
+                >
+                  <Icon name="LogOut" size={16} />
+                </button>
+              </div>
+              <div className="glass-card rounded-full flex items-center gap-2.5 pl-1 pr-1 sm:pr-4 py-1">
+                <span className="grid place-items-center w-8 h-8 rounded-full bg-slate-900 text-white text-xs font-semibold">
+                  {(user?.name ?? '?').split(' ').map((p) => p[0]).slice(0, 2).join('')}
                 </span>
-              )}
-            </NavLink>
-            <div className="text-right leading-tight hidden sm:block">
-              <p className="text-sm font-medium text-slate-800">{user?.name}</p>
-              <p className="text-xs text-slate-400">{role?.name}</p>
+                <span className="leading-tight hidden sm:block">
+                  <span className="block text-sm font-medium text-slate-900">{user?.name}</span>
+                  <span className="block text-[11px] text-slate-400">{role?.name}</span>
+                </span>
+              </div>
             </div>
-            <button
-              onClick={handleLogout}
-              className="text-sm text-slate-500 hover:text-red-600 border border-slate-200 rounded-lg px-3 py-1.5"
-            >
-              Logout
-            </button>
-          </div>
-        </header>
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6">
-          <Outlet />
-        </main>
+          </header>
+          <main className="flex-1 overflow-y-auto soft-scroll -mx-1 px-1 pb-2">
+            <Outlet />
+          </main>
+        </div>
       </div>
     </div>
   )

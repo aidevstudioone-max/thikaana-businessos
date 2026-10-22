@@ -24,7 +24,7 @@ export default function EmployeeDashboard() {
       <PageHeader title={`Hi, ${employee.name.split(' ')[0]}`} subtitle={`${employee.designation} · ${department?.name} · reports to ${manager?.name ?? '—'}`} />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
-        <StatCard label="Today" value={todayRec ? todayRec.status.replace('_', ' ') : 'Not marked'} tone={todayRec?.status === 'PRESENT' ? 'good' : 'default'} />
+        <StatCard label="Today" value={todayRec ? todayRec.status.replace('_', ' ') : 'Not marked'} hero />
         <StatCard label="Present this month" value={String(present)} />
         <StatCard label="Leave balance" value={String((bal?.sick ?? 0) + (bal?.casual ?? 0) + (bal?.paid ?? 0))} hint={`SL ${bal?.sick ?? 0} · CL ${bal?.casual ?? 0} · PL ${bal?.paid ?? 0}`} />
         <StatCard label="Last net pay" value={currency(slips[0]?.netPay ?? 0)} />

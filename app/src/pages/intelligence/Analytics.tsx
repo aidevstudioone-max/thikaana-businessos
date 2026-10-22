@@ -22,7 +22,7 @@ import {
 } from '../../components/ui'
 import type { Employee, Invoice } from '../../lib/types'
 
-const CAT_COLORS = ['#059669', '#0ea5e9', '#f59e0b', '#8b5cf6', '#ef4444', '#14b8a6', '#ec4899', '#64748b', '#84cc16', '#6366f1', '#f97316', '#22c55e']
+const CAT_COLORS = ['#e8461e','#0ea5e9', '#f59e0b', '#8b5cf6', '#ef4444', '#14b8a6', '#ec4899', '#64748b', '#84cc16', '#6366f1', '#f97316', '#22c55e']
 
 export default function Analytics() {
   const [tab, setTab] = useState('Overview')

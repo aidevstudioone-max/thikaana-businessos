@@ -18,7 +18,7 @@ export {
 } from '../lib/format'
 
 export function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
-  return <div className={`bg-white border border-slate-200 rounded-xl shadow-sm ${className}`}>{children}</div>
+  return <div className={`glass-card rounded-3xl ${className}`}>{children}</div>
 }
 
 export function PageHeader({
@@ -33,7 +33,7 @@ export function PageHeader({
   return (
     <div className="flex items-start justify-between gap-4 mb-5 flex-wrap">
       <div>
-        <h1 className="text-xl sm:text-2xl font-bold text-slate-900">{title}</h1>
+        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">{title}</h1>
         {subtitle && <p className="text-sm text-slate-500 mt-1 max-w-2xl">{subtitle}</p>}
       </div>
       {actions && <div className="flex gap-2 flex-wrap">{actions}</div>}
@@ -59,13 +59,13 @@ export function Button({
   className?: string
 }) {
   const base =
-    'inline-flex items-center gap-1.5 justify-center font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
-  const sizes = size === 'sm' ? 'px-2.5 py-1.5 text-xs' : 'px-4 py-2 text-sm'
+    'inline-flex items-center gap-1.5 justify-center font-medium rounded-full transition active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100'
+  const sizes = size === 'sm' ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm'
   const variants: Record<string, string> = {
-    primary: 'bg-brand-600 text-white hover:bg-brand-700',
-    secondary: 'bg-slate-100 text-slate-700 hover:bg-slate-200',
+    primary: 'bg-slate-900 text-white hover:bg-black shadow-[0_8px_18px_-10px_rgba(15,23,42,0.7)]',
+    secondary: 'bg-white text-slate-700 hover:bg-field border border-slate-200/80',
     danger: 'bg-red-600 text-white hover:bg-red-700',
-    ghost: 'text-slate-600 hover:bg-slate-100'
+    ghost: 'text-slate-600 hover:bg-field'
   }
   return (
     <button
@@ -159,14 +159,29 @@ export function StatCard({
   value,
   tone = 'default',
   hint,
-  icon
+  icon,
+  hero
 }: {
   label: string
   value: string
   tone?: 'default' | 'warn' | 'danger' | 'good'
   hint?: string
   icon?: React.ReactNode
+  /** Orange gradient "hero" treatment — use for the headline KPI on a dashboard. */
+  hero?: boolean
 }) {
+  if (hero) {
+    return (
+      <div className="hero-card rounded-3xl p-4 sm:p-5 transition hover:-translate-y-0.5">
+        <div className="relative flex items-start justify-between">
+          <span className="inline-flex rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-medium">{label}</span>
+          {icon && <span className="text-white/80">{icon}</span>}
+        </div>
+        <p className="relative text-2xl sm:text-3xl font-semibold tracking-tight mt-3">{value}</p>
+        {hint && <p className="relative text-xs text-white/80 mt-1">{hint}</p>}
+      </div>
+    )
+  }
   const tones: Record<string, string> = {
     default: 'text-slate-900',
     warn: 'text-amber-600',
@@ -174,12 +189,12 @@ export function StatCard({
     good: 'text-emerald-600'
   }
   return (
-    <Card className="p-4">
+    <Card className="p-4 sm:p-5 transition hover:-translate-y-0.5">
       <div className="flex items-start justify-between">
-        <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wide">{label}</p>
+        <p className="text-xs font-medium text-slate-500">{label}</p>
         {icon && <span className="text-slate-300">{icon}</span>}
       </div>
-      <p className={`text-xl sm:text-2xl font-bold mt-1 ${tones[tone]}`}>{value}</p>
+      <p className={`text-2xl sm:text-3xl font-semibold tracking-tight mt-2 ${tones[tone]}`}>{value}</p>
       {hint && <p className="text-xs text-slate-400 mt-1">{hint}</p>}
     </Card>
   )
@@ -199,15 +214,15 @@ export function Table({ columns, children }: { columns: string[]; children: Reac
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-slate-200 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">
+          <tr className="border-b border-slate-100 text-left text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
             {columns.map((c) => (
-              <th key={c} className="py-2.5 px-3 whitespace-nowrap">
+              <th key={c} className="py-3 px-3 whitespace-nowrap">
                 {c}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">{children}</tbody>
+        <tbody className="divide-y divide-slate-100 [&>tr]:transition-colors [&>tr:hover]:bg-field/70">{children}</tbody>
       </table>
     </div>
   )
@@ -226,21 +241,25 @@ export function Modal({
 }) {
   return (
     <div
-      className="fixed inset-0 bg-slate-900/50 flex items-start sm:items-center justify-center z-50 p-3 sm:p-4 overflow-y-auto"
+      className="fixed inset-0 bg-slate-900/30 backdrop-blur-sm flex items-start sm:items-center justify-center z-50 p-3 sm:p-4 overflow-y-auto"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
-        className={`bg-white rounded-xl shadow-xl w-full ${
+        className={`bg-white rounded-3xl shadow-[0_30px_80px_-30px_rgba(15,23,42,0.45)] w-full ${
           wide ? 'max-w-3xl' : 'max-w-lg'
-        } my-4 max-h-[92vh] overflow-y-auto`}
+        } my-4 max-h-[92vh] overflow-y-auto soft-scroll`}
+        style={{ animation: 'popUp .2s ease both' }}
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 sticky top-0 bg-white z-10">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 sticky top-0 bg-white/95 backdrop-blur z-10">
           <h3 className="font-semibold text-slate-900">{title}</h3>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 text-2xl leading-none">
+          <button
+            onClick={onClose}
+            className="w-8 h-8 grid place-items-center rounded-full bg-field text-slate-500 hover:text-slate-900 text-xl leading-none"
+          >
             &times;
           </button>
         </div>
-        <div className="p-5">{children}</div>
+        <div className="p-6">{children}</div>
       </div>
     </div>
   )
@@ -259,7 +278,7 @@ export function Field({
 }) {
   return (
     <label className="block mb-3">
-      <span className="block text-xs font-medium text-slate-600 mb-1">
+      <span className="block text-xs font-medium text-slate-500 mb-1.5">
         {label} {required && <span className="text-red-500">*</span>}
       </span>
       {children}
@@ -269,7 +288,7 @@ export function Field({
 }
 
 export const inputCls =
-  'w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-brand-400 bg-white'
+  'w-full rounded-xl bg-field border border-transparent px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition focus:outline-none focus:bg-white focus:border-brand-300 focus:ring-4 focus:ring-brand-500/10'
 
 export function Select({
   value,
@@ -309,7 +328,7 @@ export function ProgressBar({
     return () => cancelAnimationFrame(t)
   }, [target])
   return (
-    <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+    <div className="w-full h-2 bg-field rounded-full overflow-hidden">
       <div
         className={`h-full rounded-full ${bar[tone]} transition-[width] duration-700 ease-out`}
         style={{ width: `${w}%` }}
@@ -339,13 +358,13 @@ export function Tabs({
   onChange: (t: string) => void
 }) {
   return (
-    <div className="flex gap-1 border-b border-slate-200 mb-4 overflow-x-auto">
+    <div className="glass-card inline-flex max-w-full gap-1 rounded-full p-1.5 mb-4 overflow-x-auto soft-scroll">
       {tabs.map((t) => (
         <button
           key={t}
           onClick={() => onChange(t)}
-          className={`px-3 py-2 text-sm font-medium whitespace-nowrap border-b-2 -mb-px transition-colors ${
-            active === t ? 'border-brand-600 text-brand-700' : 'border-transparent text-slate-500 hover:text-slate-800'
+          className={`px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition-colors ${
+            active === t ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:text-slate-900 hover:bg-field'
           }`}
         >
           {t}
@@ -379,7 +398,10 @@ export function AccessDeniedNotice() {
 
 export function Toast({ message, onClose }: { message: string; onClose: () => void }) {
   return (
-    <div className="fixed bottom-4 right-4 z-[60] bg-slate-900 text-white text-sm rounded-lg px-4 py-3 shadow-lg flex items-center gap-3 max-w-sm">
+    <div
+      className="fixed bottom-4 right-4 z-[60] bg-slate-900 text-white text-sm rounded-full pl-5 pr-3 py-2.5 shadow-[0_16px_32px_-12px_rgba(15,23,42,0.6)] flex items-center gap-3 max-w-sm"
+      style={{ animation: 'popUp .2s ease both' }}
+    >
       <span>{message}</span>
       <button onClick={onClose} className="text-slate-400 hover:text-white shrink-0">
         &times;
@@ -405,7 +427,7 @@ export function BarChart({
 }) {
   const max = Math.max(1, ...data.map((d) => d.value))
   const palette: Record<string, [string, string]> = {
-    brand: ['#34d399', '#059669'],
+    brand: ['#fb8a4c', '#e8461e'],
     blue: ['#60a5fa', '#2563eb'],
     amber: ['#fbbf24', '#d97706']
   }
@@ -413,7 +435,7 @@ export function BarChart({
   const plot = height - 40
 
   return (
-    <div className="relative" style={{ height }}>
+    <div className="relative min-w-0" style={{ height }}>
       <div className="absolute left-0 right-0 pointer-events-none" style={{ top: 16, bottom: 20 }}>
         {[0, 1, 2, 3].map((k) => (
           <div key={k} className="absolute left-0 right-0 border-t border-slate-200/70" style={{ top: `${k * 33.34}%` }} />
@@ -423,7 +445,7 @@ export function BarChart({
         {data.map((d, i) => (
           <div key={i} className="flex-1 min-w-0 h-full flex flex-col items-center justify-end gap-1 group/bar">
             <span
-              className="text-[10px] text-slate-400 tabular-nums whitespace-nowrap"
+              className="hidden sm:block text-[10px] text-slate-400 tabular-nums whitespace-nowrap"
               style={{ animation: 'popUp .4s ease both', animationDelay: `${i * 45 + 260}ms` }}
             >
               {format(d.value)}
@@ -450,7 +472,7 @@ export function Sparkline({
   values,
   width = 240,
   height = 56,
-  stroke = '#059669'
+  stroke = '#e8461e'
 }: {
   values: number[]
   width?: number

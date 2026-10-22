@@ -22,7 +22,7 @@ export default function PlatformDashboard() {
     <div>
       <PageHeader title="Platform Overview" subtitle="Thikaana BusinessOS — all customer workspaces at a glance." />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
-        <StatCard label="MRR" value={currencyK(mrr)} tone="good" hint={`ARR ${currencyK(mrr * 12)}`} />
+        <StatCard label="MRR" value={currencyK(mrr)} hero hint={`ARR ${currencyK(mrr * 12)}`} />
         <StatCard label="Active workspaces" value={String(active.length)} hint={`${trials} on trial`} />
         <StatCard label="Unpaid invoices" value={String(dueInvoices.length)} tone={dueInvoices.length ? 'warn' : 'default'} />
         <StatCard label="Open tickets" value={String(openTickets)} tone={openTickets ? 'warn' : 'default'} />

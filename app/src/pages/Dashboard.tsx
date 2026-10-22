@@ -63,14 +63,14 @@ export default function Dashboard() {
       />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
-        <StatCard label="Revenue this month" value={currencyK(thisM.revenue)} tone="good" hint={`${revChange >= 0 ? '▲' : '▼'} ${Math.abs(revChange)}% vs last month`} />
+        <StatCard label="Revenue this month" value={currencyK(thisM.revenue)} hero hint={`${revChange >= 0 ? '▲' : '▼'} ${Math.abs(revChange)}% vs last month`} />
         <StatCard label="Gross profit (12 mo)" value={currencyK(ytdProfit)} hint={`on ${currencyK(ytdRevenue)} revenue`} />
         <StatCard label="Receivables" value={currencyK(ar.total)} tone={ar.overdue > 0 ? 'warn' : 'default'} hint={`${currencyK(ar.overdue)} overdue`} />
         <StatCard label="Payables" value={currencyK(ap.total)} hint="owed to suppliers" />
       </div>
 
       <div className="grid lg:grid-cols-3 gap-4 mb-4">
-        <Link to="/analytics" className="lg:col-span-2 group block">
+        <Link to="/analytics" className="lg:col-span-2 group block min-w-0">
           <Card className="p-4 h-full transition-all group-hover:shadow-md group-hover:ring-1 group-hover:ring-brand-200">
             <div className="flex items-center justify-between mb-3">
               <h3 className="font-semibold text-slate-800">Revenue — last 12 months</h3>

@@ -41,7 +41,7 @@ body {
   border-radius: 5px 5px 2px 2px;
   transform-origin: bottom center;
   animation: barRise 0.7s cubic-bezier(0.22, 0.85, 0.25, 1) both;
-  background-image: linear-gradient(180deg, var(--c-top, #34d399), var(--c-bot, #059669));
+  background-image: linear-gradient(180deg, var(--c-top, #fb8a4c), var(--c-bot, #e8461e));
   box-shadow: 0 14px 24px -14px rgba(15, 23, 42, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.45);
 }
 .bar3d::before {                 /* extruded top face */
@@ -49,7 +49,7 @@ body {
   position: absolute;
   left: 0; right: -6px; top: -5px;
   height: 9px;
-  background: var(--c-top, #34d399);
+  background: var(--c-top, #fb8a4c);
   filter: brightness(1.28) saturate(1.05);
   clip-path: polygon(0 100%, 7px 0, 100% 0, 100% 100%);
   border-radius: 3px 4px 0 0;
@@ -59,46 +59,56 @@ body {
   position: absolute;
   top: 0; right: -6px;
   width: 6px; height: 100%;
-  background: var(--c-bot, #059669);
+  background: var(--c-bot, #e8461e);
   filter: brightness(0.58);
   clip-path: polygon(0 7px, 100% 0, 100% 100%, 0 100%);
   border-radius: 0 3px 2px 0;
 }
 
-/* Liquid-glass nav button (dark sidebar) */
-.nav-liquid {
+/* Soft white "glass" card — the Dashboard V14 surface used across the app */
+.glass-card {
+  background: rgba(255, 255, 255, 0.9);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  border: 1px solid #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px -14px rgba(15, 23, 42, 0.12);
+}
+
+/* Orange hero card (first KPI on each dashboard) */
+.hero-card {
   position: relative;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015));
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+  color: #fff;
+  background-image: linear-gradient(135deg, #ff8a4c 0%, #f4612f 50%, #d9401a 100%);
+  box-shadow: 0 20px 40px -18px rgba(217, 64, 26, 0.6);
 }
-.nav-liquid::after {             /* sweeping sheen */
+.hero-card::before {
   content: '';
   position: absolute;
-  inset: 0;
-  width: 45%;
-  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.16), transparent);
-  transform: translateX(-180%);
-  transition: transform 0.55s ease;
+  top: -60%; right: -20%;
+  width: 70%; height: 160%;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.16);
+  filter: blur(40px);
   pointer-events: none;
 }
-.nav-liquid:hover {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04));
-  border-color: rgba(255, 255, 255, 0.16);
-  box-shadow: 0 8px 20px -12px rgba(0, 0, 0, 0.7);
+
+/* Light nav pill (sidebar) — black pill when active, like the video's top tabs */
+.nav-liquid {
+  position: relative;
+  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
 }
-.nav-liquid:hover::after { transform: translateX(320%); }
-.nav-liquid-active {
-  background: linear-gradient(180deg, rgba(16, 185, 129, 0.92), rgba(5, 150, 105, 0.94));
-  border-color: rgba(255, 255, 255, 0.28);
-  box-shadow: 0 10px 24px -12px rgba(4, 120, 87, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-}
+.nav-liquid:hover { background: #f1f1f4; }
+.nav-liquid-active,
 .nav-liquid-active:hover {
-  background: linear-gradient(180deg, rgb(16, 185, 129), rgb(5, 150, 105));
+  background: #0f172a;
+  box-shadow: 0 8px 18px -10px rgba(15, 23, 42, 0.7);
 }
+
+/* Thin, quiet scrollbars inside the light panels */
+.soft-scroll { scrollbar-width: thin; scrollbar-color: #d4d4d8 transparent; }
+.soft-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.soft-scroll::-webkit-scrollbar-thumb { background: #d4d4d8; border-radius: 9999px; }
 
 /* Print styling for invoices / receipts / payslips */
 @media print {
