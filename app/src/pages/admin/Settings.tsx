@@ -4,6 +4,7 @@ import { seedAll } from '../../lib/seed'
 import { useAuth } from '../../context/AuthContext'
 import { Button, Card, Field, inputCls, PageHeader, Select, Toast } from '../../components/ui'
 import type { Settings as S } from '../../lib/types'
+import { AppearanceCard } from '../system/Appearance'
 
 export default function Settings() {
   const { role } = useAuth()
@@ -24,7 +25,8 @@ export default function Settings() {
 
   return (
     <div>
-      <PageHeader title="Settings" subtitle="Numbering, tax defaults and demo controls." />
+      <PageHeader title="Settings" subtitle="Appearance, numbering, tax defaults and demo controls." />
+      <AppearanceCard />
       <Card className="p-5 mb-4">
         <div className="grid sm:grid-cols-2 gap-x-5">
           <Field label="Currency"><input className={inputCls} disabled value={s.currency} /></Field>

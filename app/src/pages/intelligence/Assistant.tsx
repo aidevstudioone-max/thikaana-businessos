@@ -83,7 +83,7 @@ export default function Assistant() {
       <PageHeader title="AI Business Assistant" subtitle="Ask-anything over your live data. Invoice OCR capture also lives here." />
       <div className="flex flex-wrap gap-2 mb-4">
         {SUGGESTIONS.map((s) => (
-          <button key={s} onClick={() => ask(s)} className="text-xs bg-white border border-slate-200 hover:border-brand-400 rounded-full px-3 py-1.5 text-slate-600">
+          <button key={s} onClick={() => ask(s)} className="text-xs bg-sheet border border-slate-200 hover:border-brand-400 rounded-full px-3 py-1.5 text-slate-600">
             {s}
           </button>
         ))}
@@ -109,7 +109,7 @@ export default function Assistant() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
           />
-          <button type="submit" className="bg-slate-900 text-white text-sm rounded-full px-5 font-medium hover:bg-black">Ask</button>
+          <button type="submit" className="ink-btn bg-brand-600 text-white text-sm rounded-full px-5 font-medium hover:bg-brand-700">Ask</button>
         </form>
       </Card>
       <Card className="p-4 mt-4">

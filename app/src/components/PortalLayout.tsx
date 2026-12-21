@@ -27,7 +27,7 @@ export default function PortalLayout({ nav, brand, emoji }: { nav: NavItem[]; br
       <div className="min-h-screen sm:min-h-[calc(100vh-1.5rem)] lg:min-h-[calc(100vh-2rem)] p-3 sm:p-5 flex flex-col">
         <header className="max-w-6xl w-full mx-auto flex flex-wrap items-center justify-between gap-3 mb-5">
           <div className="glass-card rounded-xl flex items-center gap-2.5 pl-1.5 pr-4 py-1.5 min-w-0">
-            <span className="grid place-items-center w-8 h-8 rounded-lg bg-brand-600 text-white text-base border border-slate-900 shadow-[2px_2px_0_#191812]">
+            <span className="grid place-items-center w-8 h-8 rounded-lg bg-brand-600 text-white text-base border border-slate-900 ink-shadow-xs">
               {emoji}
             </span>
             <span className="font-semibold text-sm text-slate-900 truncate">{brand}</span>
@@ -40,7 +40,7 @@ export default function PortalLayout({ nav, brand, emoji }: { nav: NavItem[]; br
                 end={item.path === '/'}
                 className={({ isActive }) =>
                   `flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
-                    isActive ? 'bg-slate-900 text-white' : 'text-slate-500 hover:text-slate-900 hover:bg-field'
+                    isActive ? 'nav-liquid nav-liquid-active' : 'text-slate-500 hover:text-slate-900 hover:bg-field'
                   }`
                 }
               >
@@ -50,7 +50,7 @@ export default function PortalLayout({ nav, brand, emoji }: { nav: NavItem[]; br
             ))}
           </nav>
           <div className="glass-card rounded-xl flex items-center gap-2.5 pl-1 pr-1 py-1 order-2 md:order-3">
-            <span className="grid place-items-center w-8 h-8 rounded-full bg-slate-900 text-white text-xs font-semibold">
+            <span className="grid place-items-center w-8 h-8 rounded-full bg-brand-600 text-white text-xs font-semibold">
               {(user?.name ?? '?').split(' ').map((p) => p[0]).slice(0, 2).join('')}
             </span>
             <span className="leading-tight hidden sm:block">

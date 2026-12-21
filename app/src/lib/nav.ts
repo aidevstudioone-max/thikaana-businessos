@@ -96,6 +96,7 @@ export const ADMIN_NAV: NavSection[] = [
       { label: 'Roles & Permissions', path: '/admin/roles', icon: 'KeyRound', moduleId: null, adminOnly: true },
       { label: 'Company Profile', path: '/admin/company', icon: 'Building2', moduleId: null, adminOnly: true },
       { label: 'Settings', path: '/admin/settings', icon: 'Settings', moduleId: null, adminOnly: true },
+      { label: 'Appearance', path: '/appearance', icon: 'Palette', moduleId: null },
       { label: 'Audit Log', path: '/admin/audit', icon: 'History', moduleId: null, adminOnly: true }
     ]
   }
@@ -115,5 +116,6 @@ export const PLATFORM_NAV: NavItem[] = [
   { label: 'Workspaces', path: '/platform/workspaces', icon: 'Building2', moduleId: null },
   { label: 'Plans', path: '/platform/plans', icon: 'Layers', moduleId: null },
   { label: 'Billing', path: '/platform/billing', icon: 'ReceiptText', moduleId: null },
-  { label: 'Support', path: '/platform/support', icon: 'LifeBuoy', moduleId: null }
+  { label: 'Support', path: '/platform/support', icon: 'LifeBuoy', moduleId: null },
+  { label: 'Appearance', path: '/appearance', icon: 'Palette', moduleId: null }
 ]

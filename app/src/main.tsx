@@ -4,6 +4,9 @@ import { ensureSchemaVersion } from './lib/db'
 import { seedAll } from './lib/seed'
 import App from './App'
 import './index.css'
+import { applyTheme, readPrefs } from './lib/uiprefs'
+
+applyTheme(readPrefs().theme)
 
 ensureSchemaVersion(seedAll)
 

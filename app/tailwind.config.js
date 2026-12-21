@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
-// "Ink & Ledger": warm paper, ink-black type, cobalt ink for actions and a
+// Two themes share these tokens (see index.css): "glass" (default) and
+// "ledger". "Ink & Ledger": warm paper, ink-black type, cobalt ink for actions and a
 // vermilion stamp for what needs attention. `slate` is retuned to warm ink
 // greys so every page that uses it picks up the paper look without edits.
 export default {
@@ -8,37 +9,37 @@ export default {
     extend: {
       colors: {
         brand: {
-          50: '#eef1ff',
-          100: '#dfe4ff',
-          200: '#c3cbff',
-          300: '#9aa6ff',
-          400: '#6c78fb',
-          500: '#4a52f0',
-          600: '#3137dc',
-          700: '#272bb6',
-          800: '#232892',
-          900: '#212574',
-          950: '#141545'
+          50: 'rgb(var(--brand-50) / <alpha-value>)',
+          100: 'rgb(var(--brand-100) / <alpha-value>)',
+          200: 'rgb(var(--brand-200) / <alpha-value>)',
+          300: 'rgb(var(--brand-300) / <alpha-value>)',
+          400: 'rgb(var(--brand-400) / <alpha-value>)',
+          500: 'rgb(var(--brand-500) / <alpha-value>)',
+          600: 'rgb(var(--brand-600) / <alpha-value>)',
+          700: 'rgb(var(--brand-700) / <alpha-value>)',
+          800: 'rgb(var(--brand-800) / <alpha-value>)',
+          900: 'rgb(var(--brand-900) / <alpha-value>)',
+          950: 'rgb(var(--brand-950) / <alpha-value>)'
         },
         slate: {
-          50: '#fbf9f4',
-          100: '#f2eee4',
-          200: '#e4ddcd',
-          300: '#cbc2ad',
-          400: '#9c947f',
-          500: '#756e5e',
-          600: '#5a5447',
-          700: '#403c33',
-          800: '#2b2821',
-          900: '#191812',
-          950: '#0e0d09'
+          50: 'rgb(var(--slate-50) / <alpha-value>)',
+          100: 'rgb(var(--slate-100) / <alpha-value>)',
+          200: 'rgb(var(--slate-200) / <alpha-value>)',
+          300: 'rgb(var(--slate-300) / <alpha-value>)',
+          400: 'rgb(var(--slate-400) / <alpha-value>)',
+          500: 'rgb(var(--slate-500) / <alpha-value>)',
+          600: 'rgb(var(--slate-600) / <alpha-value>)',
+          700: 'rgb(var(--slate-700) / <alpha-value>)',
+          800: 'rgb(var(--slate-800) / <alpha-value>)',
+          900: 'rgb(var(--slate-900) / <alpha-value>)',
+          950: 'rgb(var(--slate-950) / <alpha-value>)'
         },
-        stamp: { DEFAULT: '#d9412b', soft: '#fbe4dd' },
-        canvas: '#ece7db',
-        panel: '#f6f2e9',
-        field: '#f1ece1',
-        sheet: '#fffdf8',
-        ink: '#191812'
+        stamp: { DEFAULT: 'rgb(var(--stamp) / <alpha-value>)', soft: '#fbe4dd' },
+        canvas: 'rgb(var(--canvas) / <alpha-value>)',
+        panel: 'rgb(var(--panel) / <alpha-value>)',
+        field: 'rgb(var(--field) / <alpha-value>)',
+        sheet: 'rgb(var(--sheet) / <alpha-value>)',
+        ink: 'rgb(var(--ink) / <alpha-value>)'
       },
       fontFamily: {
         sans: ['Geist', 'Inter', 'system-ui', 'sans-serif'],

@@ -71,6 +71,7 @@ import Users from './pages/admin/Users'
 import Roles from './pages/admin/Roles'
 import CompanyProfile from './pages/admin/CompanyProfile'
 import SettingsPage from './pages/admin/Settings'
+import AppearancePage from './pages/system/Appearance'
 import AuditLog from './pages/admin/AuditLog'
 
 // Employee portal
@@ -156,6 +157,7 @@ function AdminRoutes() {
       <Route path="/admin/roles" element={<Roles />} />
       <Route path="/admin/company" element={<CompanyProfile />} />
       <Route path="/admin/settings" element={<SettingsPage />} />
+      <Route path="/appearance" element={<AppearancePage />} />
       <Route path="/admin/audit" element={<AuditLog />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Route>
@@ -170,6 +172,7 @@ function PlatformRoutes() {
       <Route path="/platform/plans" element={<Plans />} />
       <Route path="/platform/billing" element={<PlatformBilling />} />
       <Route path="/platform/support" element={<Support />} />
+      <Route path="/appearance" element={<AppearancePage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Route>
   )

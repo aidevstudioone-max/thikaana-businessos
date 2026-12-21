@@ -8,6 +8,12 @@ import { COLLECTIONS, getAll, load } from '../lib/db'
 import type { Company, Notification } from '../lib/types'
 import { lowStockItems, monthlySales, payables, receivables } from '../lib/selectors'
 import { currencyK } from '../lib/format'
+import { useUiPrefs } from '../lib/uiprefs'
+
+const SECTION_ICON: Record<string, string> = {
+  Inventory: 'Package', Purchasing: 'ShoppingBag', Sales: 'ReceiptIndianRupee', Finance: 'Landmark',
+  'Human Resources': 'Users', CRM: 'Target', Intelligence: 'Sparkles', System: 'Settings2', 'My Workspace': 'UserRound'
+}
 
 /** A scrolling tape of the figures an owner glances at all day. */
 function Ticker() {
@@ -72,6 +78,12 @@ export default function Layout() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false) // mobile drawer
+  const [prefs] = useUiPrefs()
+  const [hovered, setHovered] = useState(false)
+  const leaveTimer = React.useRef<number>()
+  const collapsible = prefs.hoverSidebar
+  const peek = () => { window.clearTimeout(leaveTimer.current); setHovered(true) }
+  const unpeek = () => { leaveTimer.current = window.setTimeout(() => setHovered(false), 140) }
   const company = load<Company>(COLLECTIONS.company, {} as Company)
   const unread = getAll<Notification>(COLLECTIONS.notifications).filter((n) => !n.read).length
 
@@ -122,18 +134,18 @@ export default function Layout() {
     }
   }
 
-  const sidebar = (
-    <aside className="w-64 shrink-0 glass-card rounded-2xl text-slate-700 flex flex-col h-full bg-[linear-gradient(transparent_31px,rgba(49,55,220,0.07)_32px)] bg-[length:100%_32px]">
-      <div className="h-16 flex items-center gap-2.5 px-4 shrink-0 border-b border-dashed border-slate-300 mb-2">
-        <span className="grid place-items-center w-9 h-9 rounded-lg bg-brand-600 text-white font-bold text-sm border border-slate-900 shadow-[2px_2px_0_#191812] num">
+  const renderSidebar = (collapsed: boolean) => (
+    <aside className={`${collapsed ? 'side-collapsed' : ''} ${collapsible ? 'side-floating' : ''} w-full shrink-0 glass-card rounded-2xl text-slate-700 flex flex-col h-full bg-[linear-gradient(transparent_31px,rgba(49,55,220,0.07)_32px)] bg-[length:100%_32px]`}>
+      <div className="h-16 flex items-center gap-2.5 px-[18px] shrink-0 border-b border-dashed border-slate-300 mb-2 overflow-hidden">
+        <span className="grid place-items-center w-9 h-9 rounded-lg bg-brand-600 text-white font-bold text-sm border border-slate-900 ink-shadow-xs num">
           T/
         </span>
-        <span className="leading-tight">
+        <span className="leading-tight side-label">
           <span className="block font-semibold text-slate-900 text-[15px] tracking-[-0.02em]">BusinessOS</span>
           <span className="num block text-[10px] uppercase tracking-[0.14em] text-slate-400">by Thikaana</span>
         </span>
       </div>
-      <nav className="flex-1 overflow-y-auto soft-scroll pb-3 px-2.5 space-y-1">
+      <nav className={`flex-1 ${collapsed ? 'overflow-hidden' : 'overflow-y-auto'} overflow-x-hidden soft-scroll pb-3 px-2.5 space-y-1`}>
         {visibleSections.map((section, i) => {
           if (!section.title) {
             return (
@@ -146,8 +158,8 @@ export default function Layout() {
                     onClick={() => setOpen(false)}
                     className={({ isActive }) => navItemCls(isActive)}
                   >
-                    <Icon name={item.icon} />
-                    <span className="truncate">{item.label}</span>
+                    <Icon name={item.icon} className="shrink-0" />
+                    <span className="truncate side-label">{item.label}</span>
                   </NavLink>
                 ))}
               </div>
@@ -155,7 +167,22 @@ export default function Layout() {
           }
 
           const isActiveSection = sectionActive(section.items)
-          const expanded = isExpanded(section.title)
+          const expanded = !collapsed && isExpanded(section.title)
+
+          if (collapsed) {
+            return (
+              <button
+                key={i}
+                type="button"
+                title={section.title}
+                onClick={() => { setOpenSection(section.title); setManuallyClosed(false) }}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md nav-liquid ${isActiveSection ? 'text-brand-600 bg-brand-50' : 'text-slate-500'}`}
+              >
+                <Icon name={SECTION_ICON[section.title] || 'Folder'} className="shrink-0" />
+                <span className="side-label text-sm">{section.title}</span>
+              </button>
+            )
+          }
 
           return (
             <div key={i}>
@@ -192,23 +219,39 @@ export default function Layout() {
           )
         })}
       </nav>
-      <div className="mx-3 mb-3 flex items-center gap-2 rounded-lg border border-dashed border-slate-300 px-3 py-2 num text-[10.5px] text-slate-500">
-        <span className="live-dot" />
-        Demo data · stored in this browser
+      <div className="mx-3 mb-3 flex items-center gap-2 rounded-lg border border-dashed border-slate-300 px-[11px] py-2 num text-[10.5px] text-slate-500 overflow-hidden">
+        <span className="live-dot shrink-0" />
+        <span className="side-label">Demo data · stored in this browser</span>
       </div>
     </aside>
   )
 
   return (
     <div className="h-screen paper-grid p-0 sm:p-3 lg:p-4 text-slate-800">
+      <span className="aurora-mid" aria-hidden="true" />
       <div className="flex h-full gap-4 p-3 sm:p-2">
-        <div className="hidden lg:block h-full">{sidebar}</div>
+        {collapsible ? (
+          <div className="hidden lg:block h-full w-[76px] shrink-0 relative z-30">
+            <div
+              className="absolute left-0 top-0 bottom-0 transition-[width] duration-300 ease-[cubic-bezier(.22,1,.3,1)]"
+              style={{ width: hovered ? 256 : 76 }}
+              onMouseEnter={peek}
+              onMouseLeave={unpeek}
+              onFocus={peek}
+              onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) unpeek() }}
+            >
+              {renderSidebar(!hovered)}
+            </div>
+          </div>
+        ) : (
+          <div className="hidden lg:block h-full w-64 shrink-0">{renderSidebar(false)}</div>
+        )}
 
         {open && (
           <div className="fixed inset-0 z-40 lg:hidden">
             <div className="absolute inset-0 bg-slate-900/30 backdrop-blur-sm" onClick={() => setOpen(false)} />
-            <div className="absolute left-3 top-3 bottom-3 bg-sheet rounded-2xl" style={{ animation: 'sheetIn .3s var(--ease) both' }}>
-              {sidebar}
+            <div className="absolute left-3 top-3 bottom-3 w-64 rounded-2xl" style={{ animation: 'sheetIn .3s var(--ease) both' }}>
+              {renderSidebar(false)}
             </div>
           </div>
         )}
@@ -253,7 +296,7 @@ export default function Layout() {
                 </button>
               </div>
               <div className="glass-card rounded-lg flex items-center gap-2.5 pl-1 pr-1 sm:pr-4 py-1">
-                <span className="grid place-items-center w-8 h-8 rounded-md bg-slate-900 text-white text-xs font-semibold num">
+                <span className="grid place-items-center w-8 h-8 rounded-md bg-brand-600 text-white text-xs font-semibold num">
                   {(user?.name ?? '?').split(' ').map((p) => p[0]).slice(0, 2).join('')}
                 </span>
                 <span className="leading-tight hidden sm:block">

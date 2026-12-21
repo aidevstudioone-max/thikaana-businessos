@@ -1,31 +1,59 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
+import { AlertTriangle, ArrowUpRight, CalendarClock, FileText, IndianRupee, Package, ReceiptIndianRupee, TrendingUp, Users, Wallet } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useModules } from '../context/ModuleContext'
 import { COLLECTIONS, getAll } from '../lib/db'
 import {
+  customerName,
   inventoryHealthScore,
   lowStockItems,
   monthlySales,
   payables,
   receivables,
+  salesByCategory,
   topCustomers,
   topProducts,
   totalStockValue
 } from '../lib/selectors'
 import {
-  BarChart,
+  AreaChart,
+  Avatar,
   Card,
   currency,
   currencyK,
+  fmtDate,
+  KpiCard,
   monthLabel,
   num,
   PageHeader,
   ProgressBar,
-  StatCard
+  Ring,
+  RollNumber,
+  StatusBadge
 } from '../components/ui'
 import type { Employee, Invoice, LeaveRequest, Product } from '../lib/types'
 import EmployeeDashboard from './employee/EmployeeDashboard'
+
+const pctChange = (a: number, b: number) => (b ? Math.round(((a - b) / b) * 100) : 0)
+const CAT_COLORS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-5)', 'var(--chart-4)']
+
+function CardHead({ title, sub, to, cta }: { title: string; sub?: string; to?: string; cta?: string }) {
+  return (
+    <div className="flex items-start justify-between gap-3 mb-4">
+      <div>
+        <h3 className="font-semibold text-slate-900 tracking-[-0.01em]">{title}</h3>
+        {sub && <p className="text-xs text-slate-400 mt-0.5">{sub}</p>}
+      </div>
+      {to && (
+        <Link to={to} className="group inline-flex items-center gap-1 text-xs font-medium text-brand-600 shrink-0">
+          {cta ?? 'View all'}
+          <ArrowUpRight size={13} className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+        </Link>
+      )}
+    </div>
+  )
+}
 
 export default function Dashboard() {
   const { user, can } = useAuth()
@@ -38,9 +66,7 @@ export default function Dashboard() {
   const ms = monthlySales()
   const thisM = ms[ms.length - 1]
   const prevM = ms[ms.length - 2] ?? thisM
-  const revChange = prevM.revenue ? Math.round(((thisM.revenue - prevM.revenue) / prevM.revenue) * 100) : 0
   const ytdRevenue = ms.reduce((s, m) => s + m.revenue, 0)
-  const ytdProfit = ms.reduce((s, m) => s + m.grossProfit, 0)
 
   const ar = receivables()
   const ap = payables()
@@ -54,93 +80,186 @@ export default function Dashboard() {
   const openInvoices = invoices.filter((i) => ['SENT', 'PARTIAL', 'OVERDUE'].includes(i.status)).length
   const pendingLeave = leaves.filter((l) => l.status === 'PENDING').length
   const lowCount = lowStockItems().length
+  const recent = [...invoices].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 6)
+  const cats = salesByCategory().slice(0, 5)
+  const catTotal = cats.reduce((s, c) => s + c.revenue, 0) || 1
+  const tops = topProducts(5)
+  const topMax = Math.max(1, ...tops.map((t) => t.revenue))
+  const collected = ar.total + ytdRevenue > 0 ? Math.round((1 - ar.total / (ytdRevenue * 1.18)) * 100) : 0
+  const hour = new Date().getHours()
 
   return (
     <div>
       <PageHeader
-        title={`Good ${new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'}, ${user?.name?.split(' ')[0]}`}
-        subtitle="A live snapshot of the whole business — sales, cash, stock and people."
+        title={`Good ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, ${user?.name?.split(' ')[0]}`}
+        subtitle={`${new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })} · ${openInvoices} open invoices and ${lowCount} items to reorder need you today.`}
       />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
-        <StatCard label="Revenue this month" value={currencyK(thisM.revenue)} hero hint={`${revChange >= 0 ? '▲' : '▼'} ${Math.abs(revChange)}% vs last month`} />
-        <StatCard label="Gross profit (12 mo)" value={currencyK(ytdProfit)} hint={`on ${currencyK(ytdRevenue)} revenue`} />
-        <StatCard label="Receivables" value={currencyK(ar.total)} tone={ar.overdue > 0 ? 'warn' : 'default'} hint={`${currencyK(ar.overdue)} overdue`} />
-        <StatCard label="Payables" value={currencyK(ap.total)} hint="owed to suppliers" />
+      {/* KPI row */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 mb-4">
+        <KpiCard hero label="Revenue this month" value={currencyK(thisM.revenue)} delta={pctChange(thisM.revenue, prevM.revenue)} spark={ms.map((m) => m.revenue)} hint={`${num(thisM.invoiceCount)} invoices`} icon={<IndianRupee size={14} />} />
+        <KpiCard label="Gross profit" value={currencyK(thisM.grossProfit)} delta={pctChange(thisM.grossProfit, prevM.grossProfit)} spark={ms.map((m) => m.grossProfit)} color="var(--chart-3)" hint={`${thisM.revenue ? Math.round((thisM.grossProfit / thisM.revenue) * 100) : 0}% margin`} icon={<TrendingUp size={14} />} delay={70} />
+        <KpiCard label="Invoices raised" value={num(thisM.invoiceCount)} delta={pctChange(thisM.invoiceCount, prevM.invoiceCount)} spark={ms.map((m) => m.invoiceCount)} color="var(--chart-2)" hint="this month" icon={<FileText size={14} />} delay={140} />
+        <KpiCard label="Receivables" value={currencyK(ar.total)} hint={`${currencyK(ar.overdue)} overdue · ${currencyK(ap.total)} payable`} icon={<Wallet size={14} />} delay={210} />
       </div>
 
-      <div className="grid lg:grid-cols-3 gap-4 mb-4">
-        <Link to="/analytics" className="lg:col-span-2 group block min-w-0">
-          <Card className="p-4 h-full transition-all group-hover:shadow-md group-hover:ring-1 group-hover:ring-brand-200">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="font-semibold text-slate-800">Revenue — last 12 months</h3>
-              <span className="text-xs text-brand-600 group-hover:underline inline-flex items-center gap-0.5">
-                Open analytics <span className="transition-transform group-hover:translate-x-0.5">→</span>
-              </span>
+      {/* Revenue chart + inventory health */}
+      <div className="grid xl:grid-cols-3 gap-3 sm:gap-4 mb-4">
+        <Card className="xl:col-span-2 p-4 sm:p-5 min-w-0" >
+          <div className="flex flex-wrap items-start justify-between gap-3 mb-2">
+            <div>
+              <h3 className="font-semibold text-slate-900">Revenue vs cost</h3>
+              <p className="text-xs text-slate-400 mt-0.5">Last 12 months · hover for the month</p>
             </div>
-            <BarChart
-              data={ms.map((m) => ({ label: monthLabel(m.month), value: Math.round(m.revenue) }))}
-              format={(n) => currencyK(n)}
-              height={180}
-            />
-          </Card>
-        </Link>
-
-        <Card className="p-4">
-          <h3 className="font-semibold text-slate-800 mb-1">Inventory health</h3>
-          <p className="text-3xl font-bold text-brand-600">{health.score}<span className="text-base text-slate-400">/100</span></p>
-          <div className="mt-3 space-y-2">
-            {health.parts.map((p) => (
-              <div key={p.label}>
-                <div className="flex justify-between text-xs text-slate-500 mb-0.5">
-                  <span>{p.label}</span>
-                  <span>{p.value}%</span>
-                </div>
-                <ProgressBar value={p.value} tone={p.value > 70 ? 'green' : p.value > 45 ? 'amber' : 'red'} />
-              </div>
-            ))}
+            <div className="flex items-center gap-4 text-xs">
+              <span className="inline-flex items-center gap-1.5 text-slate-500"><i className="w-2.5 h-2.5 rounded-full" style={{ background: 'var(--chart-1)' }} />Revenue</span>
+              <span className="inline-flex items-center gap-1.5 text-slate-500"><i className="w-2.5 h-2.5 rounded-full" style={{ background: 'var(--chart-2)' }} />Cost of goods</span>
+              <Link to="/analytics" className="inline-flex items-center gap-1 font-medium text-brand-600">Analytics <ArrowUpRight size={13} /></Link>
+            </div>
           </div>
-          <p className="text-xs text-slate-400 mt-3">
-            Stock value {currency(stock.cost)} at cost · {currency(stock.retail)} at retail
-          </p>
+          <div className="flex items-baseline gap-3 mb-3">
+            <span className="text-[26px] font-semibold tracking-[-0.04em] text-slate-900"><RollNumber value={currencyK(ytdRevenue)} /></span>
+            <span className="text-xs text-slate-400">in 12 months</span>
+          </div>
+          <AreaChart
+            height={230}
+            labels={ms.map((m) => monthLabel(m.month).split(' ')[0])}
+            series={[
+              { name: 'Revenue', values: ms.map((m) => m.revenue), color: 'var(--chart-1)' },
+              { name: 'Cost', values: ms.map((m) => m.cogs), color: 'var(--chart-2)' }
+            ]}
+            format={(n) => currencyK(n)}
+          />
+        </Card>
+
+        <Card className="p-4 sm:p-5">
+          <CardHead title="Inventory health" sub={`${num(products.filter((p) => p.status === 'ACTIVE').length)} active products`} to="/stock/low" cta="Low stock" />
+          <div className="flex items-center gap-5">
+            <Ring value={health.score} size={128} color="var(--chart-1)">
+              <span className="text-[30px] font-semibold tracking-[-0.04em] leading-none text-slate-900"><RollNumber value={String(health.score)} /></span>
+              <span className="text-[10px] text-slate-400 mt-1">out of 100</span>
+            </Ring>
+            <div className="flex-1 min-w-0 space-y-3">
+              {health.parts.map((p) => (
+                <div key={p.label}>
+                  <div className="flex justify-between text-[11.5px] text-slate-500 mb-1">
+                    <span className="truncate pr-2">{p.label}</span>
+                    <span className="num text-slate-700">{p.value}%</span>
+                  </div>
+                  <ProgressBar value={p.value} tone={p.value > 70 ? 'green' : p.value > 45 ? 'amber' : 'red'} />
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-2 mt-5">
+            <div className="rounded-xl bg-field px-3 py-2.5">
+              <p className="text-[11px] text-slate-400">Stock at cost</p>
+              <p className="num text-sm font-semibold text-slate-900 mt-0.5">{currencyK(stock.cost)}</p>
+            </div>
+            <div className="rounded-xl bg-field px-3 py-2.5">
+              <p className="text-[11px] text-slate-400">At retail</p>
+              <p className="num text-sm font-semibold text-slate-900 mt-0.5">{currencyK(stock.retail)}</p>
+            </div>
+          </div>
         </Card>
       </div>
 
-      <div className="grid lg:grid-cols-3 gap-4 mb-4">
-        <Card className="p-4">
-          <h3 className="font-semibold text-slate-800 mb-3">Top products</h3>
-          <div className="space-y-2">
-            {topProducts(6).map((r) => (
-              <div key={r.product.id} className="flex items-center justify-between text-sm">
-                <span className="truncate text-slate-600">{r.product.name}</span>
-                <span className="font-medium text-slate-800 shrink-0 ml-2">{currencyK(r.revenue)}</span>
+      {/* Recent invoices · category mix · needs attention */}
+      <div className="grid xl:grid-cols-[1.35fr_1fr_1fr] gap-3 sm:gap-4 mb-4">
+        <Card className="p-4 sm:p-5 min-w-0">
+          <CardHead title="Recent invoices" sub={`${openInvoices} still open`} to="/invoices" />
+          <div className="space-y-1">
+            {recent.map((inv, i) => (
+              <Link key={inv.id} to={`/invoices/${inv.id}`} className="flex items-center gap-3 rounded-xl px-2 py-2 -mx-2 hover:bg-field transition-colors" style={{ animation: `popUp .4s ${i * 50}ms var(--ease) both` }}>
+                <Avatar name={customerName(inv.customerId)} size={34} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium text-slate-900 truncate">{customerName(inv.customerId)}</span>
+                  <span className="num block text-[11px] text-slate-400 truncate">{inv.invoiceNo} · {fmtDate(inv.date)}</span>
+                </span>
+                <span className="num text-sm font-semibold text-slate-900 shrink-0">{currency(inv.total)}</span>
+                <span className="hidden sm:inline-block w-[84px] text-right shrink-0"><StatusBadge status={inv.status} /></span>
+              </Link>
+            ))}
+          </div>
+        </Card>
+
+        <Card className="p-4 sm:p-5 min-w-0">
+          <CardHead title="Where sales come from" sub="Share of revenue by category" to="/analytics" cta="Analytics" />
+          <div className="flex h-3 rounded-full overflow-hidden mb-5 gap-0.5">
+            {cats.map((c, i) => (
+              <span key={c.name} style={{ width: `${(c.revenue / catTotal) * 100}%`, background: CAT_COLORS[i], animation: `barRise .8s ${i * 80}ms var(--ease) both`, transformOrigin: 'left' }} />
+            ))}
+          </div>
+          <div className="space-y-3">
+            {cats.map((c, i) => (
+              <div key={c.name} className="flex items-center gap-3 text-sm">
+                <i className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: CAT_COLORS[i], boxShadow: `0 0 10px ${CAT_COLORS[i]}` }} />
+                <span className="flex-1 min-w-0 truncate text-slate-600">{c.name}</span>
+                <span className="num text-slate-900 font-medium">{currencyK(c.revenue)}</span>
+                <span className="num w-10 text-right text-[11px] text-slate-400">{Math.round((c.revenue / catTotal) * 100)}%</span>
               </div>
             ))}
           </div>
         </Card>
-        <Card className="p-4">
-          <h3 className="font-semibold text-slate-800 mb-3">Top customers</h3>
+
+        <Card className="p-4 sm:p-5 min-w-0">
+          <CardHead title="Needs attention" sub="Things waiting on someone" />
           <div className="space-y-2">
-            {topCustomers(6).map((r) => (
-              <div key={r.customer.id} className="flex items-center justify-between text-sm">
-                <span className="truncate text-slate-600">{r.customer.name}</span>
-                <span className="font-medium text-slate-800 shrink-0 ml-2">{currencyK(r.revenue)}</span>
+            {[
+              { icon: ReceiptIndianRupee, label: 'Open invoices', value: String(openInvoices), to: '/invoices', tone: 'text-brand-600', bg: 'bg-brand-50' },
+              { icon: AlertTriangle, label: 'Overdue value', value: currencyK(ar.overdue), to: '/invoices', tone: 'text-red-600', bg: 'bg-red-50' },
+              { icon: Package, label: 'Low-stock SKUs', value: String(lowCount), to: '/stock/low', tone: 'text-amber-600', bg: 'bg-amber-50' },
+              ...(isEnabled('leave') ? [{ icon: CalendarClock, label: 'Leave approvals', value: String(pendingLeave), to: '/leave', tone: 'text-brand-600', bg: 'bg-brand-50' }] : []),
+              { icon: Users, label: 'Headcount', value: String(employees.filter((e) => e.status !== 'EXITED').length), to: '/employees', tone: 'text-emerald-600', bg: 'bg-emerald-50' }
+            ].map((r, i) => (
+              <Link key={r.label} to={r.to} className="group flex items-center gap-3 rounded-xl px-2 py-2 -mx-2 hover:bg-field transition-colors" style={{ animation: `popUp .4s ${i * 60}ms var(--ease) both` }}>
+                <span className={`grid place-items-center w-8 h-8 rounded-lg ${r.bg} ${r.tone}`}><r.icon size={15} /></span>
+                <span className="flex-1 text-sm text-slate-600">{r.label}</span>
+                <span className={`num text-sm font-semibold ${r.tone}`}>{r.value}</span>
+                <ArrowUpRight size={13} className="text-slate-300 group-hover:text-slate-600 transition-colors" />
+              </Link>
+            ))}
+          </div>
+          <div className="mt-4 rounded-xl border border-dashed border-slate-300 p-3">
+            <div className="flex justify-between text-[11.5px] text-slate-500 mb-1.5"><span>Billed vs still due</span><span className="num">{Math.max(0, Math.min(100, collected))}% collected</span></div>
+            <ProgressBar value={Math.max(0, Math.min(100, collected))} />
+          </div>
+        </Card>
+      </div>
+
+      {/* Top products + top customers */}
+      <div className="grid lg:grid-cols-2 gap-3 sm:gap-4">
+        <Card className="p-4 sm:p-5 min-w-0">
+          <CardHead title="Top products" sub="By revenue, last 12 months" to="/products" />
+          <div className="space-y-3">
+            {tops.map((r, i) => (
+              <div key={r.product.id}>
+                <div className="flex justify-between gap-3 text-sm mb-1">
+                  <span className="truncate text-slate-600">{r.product.name}</span>
+                  <span className="num text-slate-900 font-medium shrink-0">{currencyK(r.revenue)}</span>
+                </div>
+                <div className="h-1.5 rounded-full bg-field overflow-hidden">
+                  <div className="h-full rounded-full" style={{ width: `${(r.revenue / topMax) * 100}%`, background: 'linear-gradient(90deg, var(--chart-1), var(--chart-5))', animation: `barRise .9s ${i * 70}ms var(--ease) both`, transformOrigin: 'left' }} />
+                </div>
               </div>
             ))}
           </div>
         </Card>
-        <Card className="p-4">
-          <h3 className="font-semibold text-slate-800 mb-3">Needs attention</h3>
-          <ul className="space-y-2 text-sm">
-            <li className="flex justify-between"><span className="text-slate-600">Open invoices</span><Link to="/invoices" className="font-medium text-brand-600">{openInvoices}</Link></li>
-            <li className="flex justify-between"><span className="text-slate-600">Overdue value</span><span className="font-medium text-red-600">{currencyK(ar.overdue)}</span></li>
-            <li className="flex justify-between"><span className="text-slate-600">Low-stock SKUs</span><Link to="/stock/low" className="font-medium text-amber-600">{lowCount}</Link></li>
-            {isEnabled('leave') && (
-              <li className="flex justify-between"><span className="text-slate-600">Leave approvals</span><Link to="/leave" className="font-medium text-brand-600">{pendingLeave}</Link></li>
-            )}
-            <li className="flex justify-between"><span className="text-slate-600">Active products</span><span className="font-medium text-slate-800">{num(products.filter((p) => p.status === 'ACTIVE').length)}</span></li>
-            <li className="flex justify-between"><span className="text-slate-600">Headcount</span><span className="font-medium text-slate-800">{employees.filter((e) => e.status !== 'EXITED').length}</span></li>
-          </ul>
+        <Card className="p-4 sm:p-5 min-w-0">
+          <CardHead title="Top customers" sub="By revenue, last 12 months" to="/customers" />
+          <div className="space-y-1">
+            {topCustomers(5).map((r, i) => (
+              <Link key={r.customer.id} to={`/customers/${r.customer.id}`} className="flex items-center gap-3 rounded-xl px-2 py-1.5 -mx-2 hover:bg-field transition-colors" style={{ animation: `popUp .4s ${i * 50}ms var(--ease) both` }}>
+                <span className="num w-5 text-[11px] text-slate-400">{String(i + 1).padStart(2, '0')}</span>
+                <Avatar name={r.customer.name} size={30} />
+                <span className="flex-1 min-w-0">
+                  <span className="block text-sm text-slate-900 truncate">{r.customer.name}</span>
+                  <span className="block text-[11px] text-slate-400">{r.invoices} invoices · {r.customer.type}</span>
+                </span>
+                <span className="num text-sm font-medium text-slate-900">{currencyK(r.revenue)}</span>
+              </Link>
+            ))}
+          </div>
         </Card>
       </div>
     </div>

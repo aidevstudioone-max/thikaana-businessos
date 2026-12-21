@@ -13,6 +13,7 @@ import {
   Users
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import { applyTheme, readPrefs } from '../lib/uiprefs'
 
 const DEMO_USERS = [
   { label: 'Super Admin (Thikaana)', user: 'superadmin', pass: 'super123', hint: 'Platform / SaaS console', icon: Crown },
@@ -130,6 +131,11 @@ export default function Login() {
   const mod = MODULES[mi]
   const modUser = DEMO_USERS.find((d) => d.user === mod.user)!
 
+  // The sign-in page is always the paper ledger; the app inside follows the user's theme.
+  useEffect(() => {
+    applyTheme('ledger')
+    return () => applyTheme(readPrefs().theme)
+  }, [])
   useEffect(() => {
     if (pinned) return
     const id = setInterval(() => setMi((i) => (i + 1) % MODULES.length), 5200)
@@ -159,7 +165,7 @@ export default function Login() {
     'w-full rounded-lg bg-sheet border border-slate-300 px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-slate-900 focus:shadow-[3px_3px_0_#3137dc]'
 
   return (
-    <div className="min-h-screen paper-grid text-slate-900">
+    <div className="theme-ledger min-h-screen paper-grid text-slate-900">
       <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7">
         <header className="flex items-center justify-between gap-3 mb-8 sm:mb-12" style={{ animation: 'popUp .5s var(--ease) both' }}>
           <div className="flex items-center gap-2.5">

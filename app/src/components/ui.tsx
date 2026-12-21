@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { initials } from '../lib/format'
 
 export {
@@ -287,7 +287,7 @@ export function Modal({
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
-        className={`bg-sheet rounded-2xl border border-slate-900 shadow-[6px_6px_0_#191812] w-full ${
+        className={`modal-sheet bg-sheet rounded-2xl border ink-shadow-lg w-full ${
           wide ? 'max-w-3xl' : 'max-w-lg'
         } my-4 max-h-[92vh] overflow-y-auto soft-scroll`}
         style={{ animation: 'sheetIn .45s var(--ease) both' }}
@@ -330,7 +330,7 @@ export function Field({
 }
 
 export const inputCls =
-  'w-full rounded-lg bg-sheet border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition focus:outline-none focus:border-slate-900 focus:shadow-[3px_3px_0_#3137dc]'
+  'w-full rounded-lg bg-sheet border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition focus:outline-none focus-ink'
 
 export function Select({
   value,
@@ -382,7 +382,7 @@ export function ProgressBar({
 export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
   return (
     <div
-      className="rounded-full bg-brand-100 text-brand-800 font-semibold flex items-center justify-center shrink-0 ring-1 ring-slate-900/80"
+      className="rounded-full bg-brand-100 text-brand-800 font-semibold flex items-center justify-center shrink-0 ring-1 ring-slate-900/30"
       style={{ width: size, height: size, fontSize: size * 0.4 }}
     >
       {initials(name)}
@@ -441,7 +441,7 @@ export function AccessDeniedNotice() {
 export function Toast({ message, onClose }: { message: string; onClose: () => void }) {
   return (
     <div
-      className="fixed bottom-4 right-4 z-[60] bg-slate-900 text-white text-sm rounded-lg pl-4 pr-3 py-2.5 shadow-[4px_4px_0_#3137dc] flex items-center gap-3 max-w-sm"
+      className="fixed bottom-4 right-4 z-[60] bg-slate-900 text-white text-sm rounded-lg pl-4 pr-3 py-2.5 ink-shadow-brand flex items-center gap-3 max-w-sm"
       style={{ animation: 'sheetIn .35s var(--ease) both' }}
     >
       <span className="live-dot shrink-0 bg-white" />
@@ -470,9 +470,9 @@ export function BarChart({
 }) {
   const max = Math.max(1, ...data.map((d) => d.value))
   const palette: Record<string, [string, string]> = {
-    brand: ['#6c78fb', '#3137dc'],
-    blue: ['#6c78fb', '#4a52f0'],
-    amber: ['#f0b64a', '#d99a1c']
+    brand: ['var(--c-accent-2)', 'var(--c-accent)'],
+    blue: ['var(--c-accent-2)', 'var(--chart-1)'],
+    amber: ['#fcd38a', 'var(--chart-2)']
   }
   const [top, bot] = palette[tone]
   const plot = height - 40
@@ -515,7 +515,7 @@ export function Sparkline({
   values,
   width = 240,
   height = 56,
-  stroke = '#3137dc'
+  stroke = 'var(--chart-1)'
 }: {
   values: number[]
   width?: number
@@ -577,10 +577,182 @@ export function DonutChart({
     <svg width={size} height={size} className="overflow-visible">
       <g style={{ animation: 'donutSpin .8s cubic-bezier(.22,.85,.25,1) both', transformOrigin: `${cx}px ${cy}px` }}>
         {arcs.map((a, i) => (
-          <path key={i} d={a.d} fill={a.color} stroke="#191812" strokeWidth={1} />
+          <path key={i} d={a.d} fill={a.color} stroke="rgb(var(--panel))" strokeWidth={2} />
         ))}
       </g>
-      <circle cx={cx} cy={cy} r={r * 0.58} fill="#fffdf8" stroke="#191812" strokeWidth={1} />
+      <circle cx={cx} cy={cy} r={r * 0.58} fill="rgb(var(--sheet))" stroke="var(--c-rule-2)" strokeWidth={1} />
     </svg>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Glass-dashboard pieces: KPI tile with sparkline + delta chip, smooth area
+// chart with a hover readout, and a ring gauge. Colours come from the theme.
+// ---------------------------------------------------------------------------
+
+function smoothPath(pts: [number, number][]) {
+  if (pts.length < 2) return ''
+  let d = `M ${pts[0][0]} ${pts[0][1]}`
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x0, y0] = pts[i === 0 ? i : i - 1]
+    const [x1, y1] = pts[i]
+    const [x2, y2] = pts[i + 1]
+    const [x3, y3] = pts[i + 2 < pts.length ? i + 2 : i + 1]
+    const c1x = x1 + (x2 - x0) / 6, c1y = y1 + (y2 - y0) / 6
+    const c2x = x2 - (x3 - x1) / 6, c2y = y2 - (y3 - y1) / 6
+    d += ` C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`
+  }
+  return d
+}
+
+let gradSeq = 0
+function useGradId(prefix: string) {
+  const [id] = useState(() => `${prefix}${++gradSeq}`)
+  return id
+}
+
+export function MiniSpark({ values, color = 'var(--chart-1)', width = 96, height = 34 }: { values: number[]; color?: string; width?: number; height?: number }) {
+  const id = useGradId('ms')
+  if (values.length < 2) return null
+  const max = Math.max(...values), min = Math.min(...values), span = max - min || 1
+  const pts = values.map((v, i) => [(i / (values.length - 1)) * width, height - 3 - ((v - min) / span) * (height - 8)] as [number, number])
+  const line = smoothPath(pts)
+  return (
+    <svg width={width} height={height} className="overflow-visible shrink-0" aria-hidden="true">
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={color} stopOpacity="0.35" />
+          <stop offset="1" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={`${line} L ${width} ${height} L 0 ${height} Z`} fill={`url(#${id})`} style={{ animation: 'fadeIn 1s .4s both' }} />
+      <path d={line} fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" pathLength={1} style={{ strokeDasharray: 1, strokeDashoffset: 1, animation: 'drawIn 1.1s var(--ease) forwards' }} />
+      <circle cx={pts[pts.length - 1][0]} cy={pts[pts.length - 1][1]} r={3} fill={color} style={{ animation: 'fadeIn .3s 1s both', filter: `drop-shadow(0 0 4px ${color})` }} />
+    </svg>
+  )
+}
+
+export function KpiCard({ label, value, delta, spark, color = 'var(--chart-1)', hint, icon, hero, delay = 0 }: {
+  label: string; value: string; delta?: number; spark?: number[]; color?: string; hint?: string; icon?: React.ReactNode; hero?: boolean; delay?: number
+}) {
+  const up = (delta ?? 0) >= 0
+  return (
+    <div className={`${hero ? 'hero-card' : 'glass-card sheet-hover'} rounded-2xl p-4 sm:p-5 relative overflow-hidden`} style={{ animation: `glassIn .6s ${delay}ms var(--ease) both` }}>
+      <div className="relative flex items-center justify-between gap-2">
+        <span className={`inline-flex items-center gap-2 text-[12px] font-medium ${hero ? 'text-white/85' : 'text-slate-500'}`}>
+          {icon && <span className={`grid place-items-center w-7 h-7 rounded-lg ${hero ? 'bg-white/15' : 'bg-field text-slate-700'}`}>{icon}</span>}
+          {label}
+        </span>
+        {delta !== undefined && (
+          <span className={`num text-[11px] font-semibold px-2 py-0.5 rounded-full ${hero ? 'bg-white/20 text-white' : up ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'}`}>
+            {up ? '▲' : '▼'} {Math.abs(delta)}%
+          </span>
+        )}
+      </div>
+      <div className="relative flex items-end justify-between gap-3 mt-4">
+        <div className="min-w-0">
+          <p className={`text-[26px] sm:text-[30px] font-semibold tracking-[-0.04em] leading-none ${hero ? 'text-white' : 'text-slate-900'}`}><RollNumber value={value} /></p>
+          {hint && <p className={`text-[11.5px] mt-2 ${hero ? 'text-white/75' : 'text-slate-400'}`}>{hint}</p>}
+        </div>
+        {spark && <MiniSpark values={spark} color={hero ? '#ffffff' : color} />}
+      </div>
+    </div>
+  )
+}
+
+export function AreaChart({ series, labels, height = 220, format = (n: number) => String(Math.round(n)) }: {
+  series: { name: string; values: number[]; color: string }[]
+  labels: string[]
+  height?: number
+  format?: (n: number) => string
+}) {
+  const wrap = useRef<HTMLDivElement>(null)
+  const [w, setW] = useState(600)
+  const [hover, setHover] = useState<number | null>(null)
+  const base = useGradId('ac')
+  useEffect(() => {
+    const el = wrap.current
+    if (!el) return
+    const ro = new ResizeObserver(() => setW(el.clientWidth))
+    ro.observe(el)
+    setW(el.clientWidth)
+    return () => ro.disconnect()
+  }, [])
+  const n = labels.length
+  const padT = 16, padB = 26, padL = 4, padR = 4
+  const max = Math.max(1, ...series.flatMap((s) => s.values)) * 1.08
+  const x = (i: number) => padL + (i / Math.max(1, n - 1)) * (w - padL - padR)
+  const y = (v: number) => padT + (1 - v / max) * (height - padT - padB)
+  const onMove = (e: React.MouseEvent) => {
+    const r = wrap.current!.getBoundingClientRect()
+    const i = Math.round(((e.clientX - r.left - padL) / (w - padL - padR)) * (n - 1))
+    setHover(Math.max(0, Math.min(n - 1, i)))
+  }
+  return (
+    <div ref={wrap} className="relative min-w-0 select-none" style={{ height }} onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
+      <svg width={w} height={height} className="block overflow-visible">
+        <defs>
+          {series.map((s, si) => (
+            <linearGradient key={si} id={`${base}-${si}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor={s.color} stopOpacity="0.38" />
+              <stop offset="1" stopColor={s.color} stopOpacity="0" />
+            </linearGradient>
+          ))}
+        </defs>
+        {[0, 0.25, 0.5, 0.75, 1].map((k) => (
+          <line key={k} x1={0} x2={w} y1={padT + k * (height - padT - padB)} y2={padT + k * (height - padT - padB)} stroke="var(--c-rule)" strokeDasharray="3 5" />
+        ))}
+        {series.map((s, si) => {
+          const pts = s.values.map((v, i) => [x(i), y(v)] as [number, number])
+          const line = smoothPath(pts)
+          return (
+            <g key={si}>
+              <path d={`${line} L ${x(n - 1)} ${height - padB} L ${x(0)} ${height - padB} Z`} fill={`url(#${base}-${si})`} style={{ animation: `fadeIn 1.2s ${0.3 + si * 0.2}s both` }} />
+              <path d={line} fill="none" stroke={s.color} strokeWidth={2.4} strokeLinecap="round" pathLength={1}
+                style={{ strokeDasharray: 1, strokeDashoffset: 1, animation: `drawIn 1.6s ${si * 0.2}s var(--ease) forwards`, filter: `drop-shadow(0 4px 10px ${s.color})` }} />
+            </g>
+          )
+        })}
+        {labels.map((l, i) => (
+          <text key={i} x={x(i)} y={height - 6} textAnchor={i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'} className="num" fontSize="10" fill="rgb(var(--slate-400))">{l}</text>
+        ))}
+        {hover !== null && (
+          <g>
+            <line x1={x(hover)} x2={x(hover)} y1={padT} y2={height - padB} stroke="var(--c-rule-2)" />
+            {series.map((s, si) => <circle key={si} cx={x(hover)} cy={y(s.values[hover])} r={4.5} fill={s.color} stroke="rgb(var(--panel))" strokeWidth={2} />)}
+          </g>
+        )}
+      </svg>
+      {hover !== null && (
+        <div className="absolute top-0 pointer-events-none glass-card rounded-xl px-3 py-2 text-xs shadow-lg" style={{ left: Math.min(Math.max(x(hover) - 70, 0), w - 150), width: 150 }}>
+          <div className="num text-[10px] uppercase tracking-wider text-slate-400 mb-1">{labels[hover]}</div>
+          {series.map((s) => (
+            <div key={s.name} className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-slate-500"><i className="w-2 h-2 rounded-full" style={{ background: s.color }} />{s.name}</span>
+              <b className="num text-slate-900">{format(s.values[hover])}</b>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function Ring({ value, size = 132, stroke = 12, color = 'var(--chart-1)', track = 'var(--c-rule)', children }: {
+  value: number; size?: number; stroke?: number; color?: string; track?: string; children?: React.ReactNode
+}) {
+  const r = (size - stroke) / 2
+  const c = 2 * Math.PI * r
+  const [v, setV] = useState(0)
+  useEffect(() => { const t = requestAnimationFrame(() => setV(Math.max(0, Math.min(100, value)))); return () => cancelAnimationFrame(t) }, [value])
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
+      <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={track} strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round"
+          strokeDasharray={c} strokeDashoffset={c * (1 - v / 100)} style={{ transition: 'stroke-dashoffset 1.4s var(--ease)', filter: `drop-shadow(0 0 8px ${color})` }} />
+      </svg>
+      <div className="absolute inset-0 grid place-content-center text-center">{children}</div>
+    </div>
   )
 }
