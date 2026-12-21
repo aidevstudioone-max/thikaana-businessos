@@ -2,129 +2,180 @@
 @tailwind components;
 @tailwind utilities;
 
-html, body, #root {
-  height: 100%;
+/* ===========================================================================
+   Thikaana BusinessOS — "Ink & Ledger"
+   Paper with a faint graph grid, ink rules, cobalt for actions, a vermilion
+   rubber stamp for status. Motion is mechanical: flaps flip, stamps press,
+   figures roll, ink draws.
+   =========================================================================== */
+
+:root {
+  --ink: #191812;
+  --ink-2: #5a5447;
+  --paper: #f6f2e9;
+  --sheet: #fffdf8;
+  --rule: rgba(25, 24, 18, 0.12);
+  --rule-2: rgba(25, 24, 18, 0.22);
+  --cobalt: #3137dc;
+  --cobalt-2: #4a52f0;
+  --stamp: #d9412b;
+  --ease: cubic-bezier(0.22, 1, 0.3, 1);
 }
+
+html, body, #root { height: 100%; }
 
 body {
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: 'Geist', 'Inter', system-ui, sans-serif;
   -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+  color: var(--ink);
+  font-feature-settings: 'ss01', 'tnum';
+}
+::selection { background: #c3cbff; color: var(--ink); }
+
+/* graph-paper ground */
+.paper-grid {
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(rgba(49, 55, 220, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(49, 55, 220, 0.055) 1px, transparent 1px);
+  background-size: 22px 22px;
 }
 
-/* ---------------------------------------------------------------------------
-   Motion + liquid-glass primitives (used by the sidebar and the inline charts)
-   --------------------------------------------------------------------------- */
+/* ---------------------------------------------------------------- motion */
+@keyframes barRise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes popUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes drawIn { to { stroke-dashoffset: 0; } }
+@keyframes donutSpin { from { opacity: 0; transform: rotate(-40deg) scale(0.92); } to { opacity: 1; transform: none; } }
+@keyframes sheetIn { from { opacity: 0; transform: translateY(14px); clip-path: inset(0 0 100% 0); } to { opacity: 1; transform: none; clip-path: inset(0 0 0 0); } }
+@keyframes stampIn {
+  0% { opacity: 0; transform: scale(1.9) rotate(var(--rot, -4deg)); }
+  55% { opacity: 1; transform: scale(0.94) rotate(var(--rot, -4deg)); }
+  100% { opacity: 1; transform: scale(1) rotate(var(--rot, -4deg)); }
+}
+@keyframes ticker { to { transform: translateX(-50%); } }
+@keyframes caret { 50% { opacity: 0; } }
+@keyframes flapTop { from { transform: rotateX(0); } to { transform: rotateX(-90deg); } }
+@keyframes flapBot { from { transform: rotateX(90deg); } to { transform: rotateX(0); } }
+@keyframes printOut { from { transform: translateY(-100%); } to { transform: translateY(0); } }
+@keyframes highlight { from { background-size: 0% 100%; } to { background-size: 100% 100%; } }
+@keyframes pulseDot { 0%, 100% { box-shadow: 0 0 0 0 rgba(49, 55, 220, 0.35); } 50% { box-shadow: 0 0 0 6px rgba(49, 55, 220, 0); } }
 
-@keyframes barRise {
-  from { transform: scaleY(0); opacity: 0.4; }
-  to   { transform: scaleY(1); opacity: 1; }
-}
-@keyframes popUp {
-  from { opacity: 0; transform: translateY(5px); }
-  to   { opacity: 1; transform: none; }
-}
-@keyframes drawIn {
-  to { stroke-dashoffset: 0; }
-}
-@keyframes donutSpin {
-  from { opacity: 0; transform: rotate(-22deg) scale(0.9); }
-  to   { opacity: 1; transform: none; }
-}
+.page-enter { animation: sheetIn 0.6s var(--ease) both; }
 
 @media (prefers-reduced-motion: reduce) {
-  .bar3d, [style*="popUp"], [style*="donutSpin"], [style*="drawIn"] { animation: none !important; }
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
 }
 
-/* Faux-3D animated bar for BarChart */
-.bar3d {
-  position: relative;
-  border-radius: 5px 5px 2px 2px;
-  transform-origin: bottom center;
-  animation: barRise 0.7s cubic-bezier(0.22, 0.85, 0.25, 1) both;
-  background-image: linear-gradient(180deg, var(--c-top, #fb8a4c), var(--c-bot, #e8461e));
-  box-shadow: 0 14px 24px -14px rgba(15, 23, 42, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.45);
-}
-.bar3d::before {                 /* extruded top face */
-  content: '';
-  position: absolute;
-  left: 0; right: -6px; top: -5px;
-  height: 9px;
-  background: var(--c-top, #fb8a4c);
-  filter: brightness(1.28) saturate(1.05);
-  clip-path: polygon(0 100%, 7px 0, 100% 0, 100% 100%);
-  border-radius: 3px 4px 0 0;
-}
-.bar3d::after {                  /* extruded right face */
-  content: '';
-  position: absolute;
-  top: 0; right: -6px;
-  width: 6px; height: 100%;
-  background: var(--c-bot, #e8461e);
-  filter: brightness(0.58);
-  clip-path: polygon(0 7px, 100% 0, 100% 100%, 0 100%);
-  border-radius: 0 3px 2px 0;
-}
-
-/* Soft white "glass" card — the Dashboard V14 surface used across the app */
+/* ---------------------------------------------------------------- sheets */
+/* .glass-card keeps its name so every page picks up the new surface. */
 .glass-card {
-  background: rgba(255, 255, 255, 0.9);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-  border: 1px solid #ffffff;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px -14px rgba(15, 23, 42, 0.12);
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  box-shadow: 0 1px 0 rgba(25, 24, 18, 0.04), 0 14px 30px -24px rgba(25, 24, 18, 0.35);
 }
+.sheet-hover { transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease), border-color 0.35s; }
+.sheet-hover:hover { transform: translateY(-2px); border-color: var(--rule-2); box-shadow: 0 1px 0 rgba(25, 24, 18, 0.05), 4px 4px 0 rgba(25, 24, 18, 0.9); }
 
-/* Orange hero card (first KPI on each dashboard) */
+/* Cobalt hero sheet — the headline KPI. */
 .hero-card {
   position: relative;
   overflow: hidden;
   color: #fff;
-  background-image: linear-gradient(135deg, #ff8a4c 0%, #f4612f 50%, #d9401a 100%);
-  box-shadow: 0 20px 40px -18px rgba(217, 64, 26, 0.6);
+  background-color: var(--cobalt);
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.09) 1px, transparent 1px),
+    radial-gradient(120% 120% at 100% 0%, #6c78fb 0%, transparent 55%);
+  background-size: 18px 18px, 18px 18px, 100% 100%;
+  box-shadow: 4px 4px 0 var(--ink);
+  border: 1px solid var(--ink);
 }
-.hero-card::before {
+.hero-card::after { /* perforated tear edge */
   content: '';
-  position: absolute;
-  top: -60%; right: -20%;
-  width: 70%; height: 160%;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.16);
-  filter: blur(40px);
-  pointer-events: none;
+  position: absolute; left: 0; right: 0; bottom: -1px; height: 8px;
+  background: radial-gradient(circle at 6px 8px, var(--paper) 3.5px, transparent 4px) 0 0 / 12px 8px repeat-x;
+  opacity: 0.9;
 }
 
-/* Light nav pill (sidebar) — black pill when active, like the video's top tabs */
-.nav-liquid {
+/* Sidebar items: a cobalt highlighter sweeps across the active one. */
+.nav-liquid { position: relative; transition: color 0.2s ease, background-color 0.2s ease; }
+.nav-liquid:hover { background-color: rgba(25, 24, 18, 0.05); }
+.nav-liquid-active, .nav-liquid-active:hover {
+  background-color: transparent;
+  background-image: linear-gradient(var(--ink), var(--ink));
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  animation: highlight 0.45s var(--ease) both;
+}
+
+/* Ink bar for BarChart */
+.bar3d {
   position: relative;
-  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+  border-radius: 3px 3px 0 0;
+  transform-origin: bottom center;
+  animation: barRise 0.8s var(--ease) both;
+  background-color: var(--c-bot, var(--cobalt));
+  background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0 2px, transparent 2px 6px);
+  border: 1px solid var(--ink);
+  border-bottom: 0;
 }
-.nav-liquid:hover { background: #f1f1f4; }
-.nav-liquid-active,
-.nav-liquid-active:hover {
-  background: #0f172a;
-  box-shadow: 0 8px 18px -10px rgba(15, 23, 42, 0.7);
+.bar3d::before { /* ink cap */
+  content: '';
+  position: absolute; left: -1px; right: -1px; top: -1px; height: 4px;
+  background: var(--ink);
+  border-radius: 3px 3px 0 0;
 }
 
-/* Thin, quiet scrollbars inside the light panels */
-.soft-scroll { scrollbar-width: thin; scrollbar-color: #d4d4d8 transparent; }
+/* ---------------------------------------------------------------- stamps */
+.stamp {
+  --rot: -3deg;
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 1px 7px;
+  border: 1.5px solid currentColor;
+  border-radius: 4px;
+  font-family: 'Geist Mono', ui-monospace, monospace;
+  font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  line-height: 1.5; white-space: nowrap;
+  transform: rotate(var(--rot));
+  animation: stampIn 0.45s var(--ease) both;
+  mix-blend-mode: multiply;
+  background-image: radial-gradient(circle at 30% 40%, transparent 0 1px, rgba(255,255,255,0.35) 1.2px, transparent 1.6px);
+  background-size: 7px 5px;
+}
+.stamp:nth-child(2n) { --rot: 2deg; }
+
+/* ---------------------------------------------------------------- ticker */
+.ticker { overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+.ticker-track { display: flex; width: max-content; animation: ticker 46s linear infinite; }
+.ticker:hover .ticker-track { animation-play-state: paused; }
+
+/* ---------------------------------------------------------------- split-flap */
+.flap { position: relative; display: inline-block; width: 0.72em; height: 1.18em; margin: 0 1px; perspective: 300px; font-family: 'Geist Mono', ui-monospace, monospace; }
+.flap > span { position: absolute; left: 0; right: 0; height: 50%; overflow: hidden; background: #1d1c2a; color: #f6f2e9; display: flex; justify-content: center; border-radius: 4px; }
+.flap > span > i { font-style: normal; line-height: 1.18em; }
+.flap .t { top: 0; align-items: flex-start; border-bottom: 1px solid #000; border-radius: 4px 4px 0 0; }
+.flap .b { bottom: 0; align-items: flex-end; border-radius: 0 0 4px 4px; }
+.flap .b > i { transform: translateY(0); }
+.flap .ft { top: 0; align-items: flex-start; transform-origin: bottom; border-radius: 4px 4px 0 0; animation: flapTop 0.16s ease-in both; z-index: 2; }
+.flap .fb { bottom: 0; align-items: flex-end; transform-origin: top; border-radius: 0 0 4px 4px; animation: flapBot 0.16s 0.16s ease-out both; z-index: 2; }
+.flap::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(0,0,0,0.6); z-index: 3; }
+
+/* ---------------------------------------------------------------- misc */
+.soft-scroll { scrollbar-width: thin; scrollbar-color: #cbc2ad transparent; }
 .soft-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
-.soft-scroll::-webkit-scrollbar-thumb { background: #d4d4d8; border-radius: 9999px; }
+.soft-scroll::-webkit-scrollbar-thumb { background: #cbc2ad; border-radius: 9999px; }
+.num { font-family: 'Geist Mono', ui-monospace, monospace; font-feature-settings: 'tnum'; letter-spacing: -0.02em; }
+.ink-btn { box-shadow: 3px 3px 0 var(--ink); border: 1px solid var(--ink); transition: transform 0.18s var(--ease), box-shadow 0.18s var(--ease), background-color 0.2s; }
+.ink-btn:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+.ink-btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+.live-dot { width: 7px; height: 7px; border-radius: 9999px; background: var(--cobalt); animation: pulseDot 1.8s infinite; }
 
 /* Print styling for invoices / receipts / payslips */
 @media print {
-  body * {
-    visibility: hidden;
-  }
-  #print-area, #print-area * {
-    visibility: visible;
-  }
-  #print-area {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-  }
-  .no-print {
-    display: none !important;
-  }
+  body * { visibility: hidden; }
+  #print-area, #print-area * { visibility: visible; }
+  #print-area { position: absolute; left: 0; top: 0; width: 100%; }
+  .no-print { display: none !important; }
+  .stamp { animation: none; mix-blend-mode: normal; }
 }

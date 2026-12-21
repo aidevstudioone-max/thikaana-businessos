@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import * as Icons from 'lucide-react'
 import { ADMIN_NAV, MY_WORKSPACE_NAV, type NavSection } from '../lib/nav'
@@ -6,6 +6,46 @@ import { useAuth } from '../context/AuthContext'
 import { useModules } from '../context/ModuleContext'
 import { COLLECTIONS, getAll, load } from '../lib/db'
 import type { Company, Notification } from '../lib/types'
+import { lowStockItems, monthlySales, payables, receivables } from '../lib/selectors'
+import { currencyK } from '../lib/format'
+
+/** A scrolling tape of the figures an owner glances at all day. */
+function Ticker() {
+  const items = useMemo(() => {
+    try {
+      const ms = monthlySales()
+      const thisM = ms[ms.length - 1]
+      const prevM = ms[ms.length - 2] ?? thisM
+      const ch = prevM?.revenue ? Math.round(((thisM.revenue - prevM.revenue) / prevM.revenue) * 100) : 0
+      const ar = receivables()
+      const ap = payables()
+      return [
+        { k: 'SALES MTD', v: currencyK(thisM?.revenue ?? 0), d: `${ch >= 0 ? '▲' : '▼'} ${Math.abs(ch)}%`, up: ch >= 0 },
+        { k: 'RECEIVABLE', v: currencyK(ar.total), d: `${currencyK(ar.overdue)} overdue`, up: ar.overdue === 0 },
+        { k: 'PAYABLE', v: currencyK(ap.total), d: 'to suppliers', up: true },
+        { k: 'LOW STOCK', v: String(lowStockItems().length), d: 'SKUs to reorder', up: false },
+        { k: 'GROSS PROFIT', v: currencyK(thisM?.grossProfit ?? 0), d: 'this month', up: true }
+      ]
+    } catch {
+      return []
+    }
+  }, [])
+  if (!items.length) return null
+  const row = [...items, ...items]
+  return (
+    <div className="ticker hidden md:block flex-1 min-w-0 glass-card rounded-lg py-2">
+      <div className="ticker-track">
+        {row.map((it, i) => (
+          <span key={i} className="num inline-flex items-center gap-2 px-5 text-[11.5px] whitespace-nowrap border-r border-dashed border-slate-300">
+            <span className="text-slate-400 tracking-[0.1em]">{it.k}</span>
+            <b className="font-semibold text-slate-900">{it.v}</b>
+            <span className={it.up ? 'text-emerald-700' : 'text-stamp'}>{it.d}</span>
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
 
 function Icon({ name, className, size = 17 }: { name: string; className?: string; size?: number }) {
   const Cmp = (Icons as any)[name] || Icons.Circle
@@ -18,7 +58,7 @@ function itemMatches(path: string, pathname: string) {
 }
 
 const navItemCls = (isActive: boolean, muted = false) =>
-  `flex items-center gap-2.5 px-3 py-2 rounded-full text-sm nav-liquid ${
+  `flex items-center gap-2.5 px-3 py-[7px] rounded-md text-[13.5px] nav-liquid ${
     isActive
       ? 'nav-liquid-active text-white font-medium'
       : muted
@@ -83,14 +123,14 @@ export default function Layout() {
   }
 
   const sidebar = (
-    <aside className="w-64 shrink-0 glass-card rounded-3xl text-slate-700 flex flex-col h-full">
-      <div className="h-16 flex items-center gap-2.5 px-4 shrink-0">
-        <span className="grid place-items-center w-9 h-9 rounded-full bg-gradient-to-br from-brand-400 to-brand-600 text-white font-bold text-sm shadow-[0_4px_12px_-2px_rgba(232,70,30,0.5)]">
-          T
+    <aside className="w-64 shrink-0 glass-card rounded-2xl text-slate-700 flex flex-col h-full bg-[linear-gradient(transparent_31px,rgba(49,55,220,0.07)_32px)] bg-[length:100%_32px]">
+      <div className="h-16 flex items-center gap-2.5 px-4 shrink-0 border-b border-dashed border-slate-300 mb-2">
+        <span className="grid place-items-center w-9 h-9 rounded-lg bg-brand-600 text-white font-bold text-sm border border-slate-900 shadow-[2px_2px_0_#191812] num">
+          T/
         </span>
         <span className="leading-tight">
-          <span className="block font-semibold text-slate-900 text-sm tracking-tight">BusinessOS</span>
-          <span className="block text-[11px] text-slate-400">by Thikaana</span>
+          <span className="block font-semibold text-slate-900 text-[15px] tracking-[-0.02em]">BusinessOS</span>
+          <span className="num block text-[10px] uppercase tracking-[0.14em] text-slate-400">by Thikaana</span>
         </span>
       </div>
       <nav className="flex-1 overflow-y-auto soft-scroll pb-3 px-2.5 space-y-1">
@@ -121,11 +161,11 @@ export default function Layout() {
             <div key={i}>
               <button
                 onClick={() => toggleSection(section.title)}
-                className={`w-full flex items-center justify-between px-3 py-2 mt-1 rounded-full nav-liquid text-[11px] font-bold uppercase tracking-wider ${
+                className={`w-full flex items-center justify-between px-3 py-2 mt-1 rounded-md nav-liquid num text-[10.5px] font-medium uppercase tracking-[0.14em] ${
                   expanded || isActiveSection ? 'text-brand-600' : 'text-slate-400'
                 }`}
               >
-                <span>{section.title}</span>
+                <span><span className="text-slate-300 mr-1.5">§</span>{section.title}</span>
                 <Icon
                   name="ChevronDown"
                   size={13}
@@ -133,7 +173,7 @@ export default function Layout() {
                 />
               </button>
               {expanded && (
-                <div className="space-y-1 pt-1 pl-1" style={{ animation: 'popUp .18s ease both' }}>
+                <div className="space-y-0.5 pt-1 pl-2 ml-3 border-l border-dashed border-slate-300" style={{ animation: 'popUp .25s var(--ease) both' }}>
                   {section.items.map((item) => (
                     <NavLink
                       key={item.path}
@@ -152,22 +192,22 @@ export default function Layout() {
           )
         })}
       </nav>
-      <div className="mx-3 mb-3 flex items-center gap-2 rounded-2xl bg-field px-3 py-2 text-[11px] text-slate-500">
-        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-        Demo data · no live database
+      <div className="mx-3 mb-3 flex items-center gap-2 rounded-lg border border-dashed border-slate-300 px-3 py-2 num text-[10.5px] text-slate-500">
+        <span className="live-dot" />
+        Demo data · stored in this browser
       </div>
     </aside>
   )
 
   return (
-    <div className="h-screen bg-canvas p-0 sm:p-3 lg:p-4 text-slate-800">
-      <div className="flex h-full gap-4 bg-panel sm:rounded-[28px] p-3 sm:p-4 shadow-[0_30px_80px_-40px_rgba(15,23,42,0.35)]">
+    <div className="h-screen paper-grid p-0 sm:p-3 lg:p-4 text-slate-800">
+      <div className="flex h-full gap-4 p-3 sm:p-2">
         <div className="hidden lg:block h-full">{sidebar}</div>
 
         {open && (
           <div className="fixed inset-0 z-40 lg:hidden">
             <div className="absolute inset-0 bg-slate-900/30 backdrop-blur-sm" onClick={() => setOpen(false)} />
-            <div className="absolute left-3 top-3 bottom-3 bg-white rounded-3xl" style={{ animation: 'popUp .2s ease both' }}>
+            <div className="absolute left-3 top-3 bottom-3 bg-sheet rounded-2xl" style={{ animation: 'sheetIn .3s var(--ease) both' }}>
               {sidebar}
             </div>
           </div>
@@ -177,19 +217,20 @@ export default function Layout() {
           <header className="flex items-center justify-between gap-3 mb-4 shrink-0">
             <div className="flex items-center gap-2 min-w-0">
               <button
-                className="lg:hidden glass-card rounded-full w-10 h-10 grid place-items-center text-slate-600 shrink-0"
+                className="lg:hidden glass-card rounded-lg w-10 h-10 grid place-items-center text-slate-600 shrink-0"
                 onClick={() => setOpen(true)}
                 aria-label="Open menu"
               >
                 <Icon name="Menu" />
               </button>
-              <div className="glass-card rounded-full px-4 py-2 min-w-0 text-sm truncate">
+              <div className="glass-card rounded-lg px-4 py-2 min-w-0 text-sm truncate xl:max-w-[260px]">
                 <span className="font-semibold text-slate-900">{company.name}</span>
-                <span className="text-slate-400 hidden md:inline"> · {company.tagline}</span>
+                <span className="text-slate-400 hidden md:inline xl:hidden"> · {company.tagline}</span>
               </div>
             </div>
+            <Ticker />
             <div className="flex items-center gap-2 shrink-0">
-              <div className="glass-card rounded-full flex items-center p-1">
+              <div className="glass-card rounded-lg flex items-center p-1">
                 <NavLink
                   to="/notifications"
                   className="relative w-8 h-8 grid place-items-center rounded-full text-slate-500 hover:bg-field hover:text-slate-900"
@@ -211,8 +252,8 @@ export default function Layout() {
                   <Icon name="LogOut" size={16} />
                 </button>
               </div>
-              <div className="glass-card rounded-full flex items-center gap-2.5 pl-1 pr-1 sm:pr-4 py-1">
-                <span className="grid place-items-center w-8 h-8 rounded-full bg-slate-900 text-white text-xs font-semibold">
+              <div className="glass-card rounded-lg flex items-center gap-2.5 pl-1 pr-1 sm:pr-4 py-1">
+                <span className="grid place-items-center w-8 h-8 rounded-md bg-slate-900 text-white text-xs font-semibold num">
                   {(user?.name ?? '?').split(' ').map((p) => p[0]).slice(0, 2).join('')}
                 </span>
                 <span className="leading-tight hidden sm:block">
@@ -223,7 +264,9 @@ export default function Layout() {
             </div>
           </header>
           <main className="flex-1 overflow-y-auto soft-scroll -mx-1 px-1 pb-2">
-            <Outlet />
+            <div key={pathname} className="page-enter">
+              <Outlet />
+            </div>
           </main>
         </div>
       </div>

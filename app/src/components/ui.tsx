@@ -18,7 +18,42 @@ export {
 } from '../lib/format'
 
 export function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
-  return <div className={`glass-card rounded-3xl ${className}`}>{children}</div>
+  return <div className={`glass-card rounded-2xl ${className}`}>{children}</div>
+}
+
+/**
+ * Rolls the first number inside a formatted value ("₹4.2L", "12,340", "83%")
+ * up from zero, keeping its prefix, suffix, commas and decimals.
+ */
+export function RollNumber({ value, duration = 900 }: { value: string; duration?: number }) {
+  const m = /([\d,]+(?:\.\d+)?)/.exec(value)
+  const [shown, setShown] = useState(m ? value.replace(m[1], m[1].replace(/\d/g, '0')) : value)
+  useEffect(() => {
+    if (!m) { setShown(value); return }
+    const raw = m[1]
+    const target = parseFloat(raw.replace(/,/g, ''))
+    const decimals = raw.includes('.') ? raw.split('.')[1].length : 0
+    const commas = raw.includes(',')
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !isFinite(target)) { setShown(value); return }
+    let raf = 0
+    const t0 = performance.now()
+    const fmt = (n: number) => {
+      const fixed = n.toFixed(decimals)
+      if (!commas) return fixed
+      const [i, d] = fixed.split('.')
+      return Number(i).toLocaleString('en-IN') + (d ? '.' + d : '')
+    }
+    const step = (t: number) => {
+      const p = Math.min(1, (t - t0) / duration)
+      const e = 1 - Math.pow(1 - p, 4)
+      setShown(value.replace(raw, fmt(target * e)))
+      if (p < 1) raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value])
+  return <span className="num">{shown}</span>
 }
 
 export function PageHeader({
@@ -31,10 +66,16 @@ export function PageHeader({
   actions?: React.ReactNode
 }) {
   return (
-    <div className="flex items-start justify-between gap-4 mb-5 flex-wrap">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">{title}</h1>
-        {subtitle && <p className="text-sm text-slate-500 mt-1 max-w-2xl">{subtitle}</p>}
+    <div className="flex items-end justify-between gap-4 mb-6 flex-wrap pb-4 border-b border-dashed border-slate-300" style={{ animation: 'popUp .5s var(--ease) both' }}>
+      <div className="min-w-0">
+        <span className="num block text-[11px] uppercase tracking-[0.14em] text-slate-400 mb-2">
+          {new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })} · Ledger
+        </span>
+        <h1 className="text-[28px] sm:text-[38px] leading-[1.02] font-semibold tracking-[-0.035em] text-slate-900">
+          {title}
+          <span className="text-brand-600">.</span>
+        </h1>
+        {subtitle && <p className="text-sm text-slate-500 mt-2 max-w-2xl">{subtitle}</p>}
       </div>
       {actions && <div className="flex gap-2 flex-wrap">{actions}</div>}
     </div>
@@ -59,12 +100,12 @@ export function Button({
   className?: string
 }) {
   const base =
-    'inline-flex items-center gap-1.5 justify-center font-medium rounded-full transition active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100'
+    'inline-flex items-center gap-1.5 justify-center font-medium rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed'
   const sizes = size === 'sm' ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm'
   const variants: Record<string, string> = {
-    primary: 'bg-slate-900 text-white hover:bg-black shadow-[0_8px_18px_-10px_rgba(15,23,42,0.7)]',
-    secondary: 'bg-white text-slate-700 hover:bg-field border border-slate-200/80',
-    danger: 'bg-red-600 text-white hover:bg-red-700',
+    primary: 'ink-btn bg-brand-600 text-white hover:bg-brand-700',
+    secondary: 'ink-btn bg-sheet text-slate-800 hover:bg-field',
+    danger: 'ink-btn bg-stamp text-white hover:brightness-95',
     ghost: 'text-slate-600 hover:bg-field'
   }
   return (
@@ -81,21 +122,18 @@ export function Button({
 
 type Tone = 'slate' | 'green' | 'red' | 'amber' | 'blue' | 'indigo' | 'purple'
 const toneCls: Record<Tone, string> = {
-  slate: 'bg-slate-100 text-slate-700',
-  green: 'bg-emerald-100 text-emerald-700',
-  red: 'bg-red-100 text-red-700',
-  amber: 'bg-amber-100 text-amber-700',
-  blue: 'bg-blue-100 text-blue-700',
-  indigo: 'bg-brand-100 text-brand-700',
-  purple: 'bg-violet-100 text-violet-700'
+  slate: 'text-slate-500',
+  green: 'text-emerald-700',
+  red: 'text-stamp',
+  amber: 'text-amber-700',
+  blue: 'text-brand-600',
+  indigo: 'text-brand-700',
+  purple: 'text-violet-700'
 }
 
+/** A rubber stamp. */
 export function Badge({ children, tone = 'slate' }: { children: React.ReactNode; tone?: Tone }) {
-  return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${toneCls[tone]}`}>
-      {children}
-    </span>
-  )
+  return <span className={`stamp ${toneCls[tone]}`}>{children}</span>
 }
 
 const statusTone: Record<string, Tone> = {
@@ -172,30 +210,34 @@ export function StatCard({
 }) {
   if (hero) {
     return (
-      <div className="hero-card rounded-3xl p-4 sm:p-5 transition hover:-translate-y-0.5">
+      <div className="hero-card rounded-2xl p-4 sm:p-5 transition hover:-translate-y-0.5" style={{ animation: 'popUp .5s var(--ease) both' }}>
         <div className="relative flex items-start justify-between">
-          <span className="inline-flex rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-medium">{label}</span>
+          <span className="num inline-flex items-center gap-1.5 text-[10.5px] uppercase tracking-[0.12em] text-white/85">
+            <span className="w-1.5 h-1.5 rounded-full bg-white" />{label}
+          </span>
           {icon && <span className="text-white/80">{icon}</span>}
         </div>
-        <p className="relative text-2xl sm:text-3xl font-semibold tracking-tight mt-3">{value}</p>
-        {hint && <p className="relative text-xs text-white/80 mt-1">{hint}</p>}
+        <p className="relative text-[28px] sm:text-[34px] font-semibold tracking-[-0.04em] mt-4 leading-none"><RollNumber value={value} /></p>
+        {hint && <p className="relative num text-[11px] text-white/80 mt-2">{hint}</p>}
       </div>
     )
   }
   const tones: Record<string, string> = {
     default: 'text-slate-900',
-    warn: 'text-amber-600',
-    danger: 'text-red-600',
-    good: 'text-emerald-600'
+    warn: 'text-amber-700',
+    danger: 'text-stamp',
+    good: 'text-emerald-700'
   }
+  const rule: Record<string, string> = { default: 'bg-slate-900', warn: 'bg-amber-500', danger: 'bg-stamp', good: 'bg-emerald-600' }
   return (
-    <Card className="p-4 sm:p-5 transition hover:-translate-y-0.5">
+    <Card className="relative overflow-hidden p-4 sm:p-5 sheet-hover">
+      <span className={`absolute left-0 top-4 bottom-4 w-[3px] rounded-r ${rule[tone]}`} />
       <div className="flex items-start justify-between">
-        <p className="text-xs font-medium text-slate-500">{label}</p>
+        <p className="num text-[10.5px] uppercase tracking-[0.12em] text-slate-500">{label}</p>
         {icon && <span className="text-slate-300">{icon}</span>}
       </div>
-      <p className={`text-2xl sm:text-3xl font-semibold tracking-tight mt-2 ${tones[tone]}`}>{value}</p>
-      {hint && <p className="text-xs text-slate-400 mt-1">{hint}</p>}
+      <p className={`text-[26px] sm:text-[32px] font-semibold tracking-[-0.04em] mt-3 leading-none ${tones[tone]}`}><RollNumber value={value} /></p>
+      {hint && <p className="num text-[11px] text-slate-400 mt-2">{hint}</p>}
     </Card>
   )
 }
@@ -214,7 +256,7 @@ export function Table({ columns, children }: { columns: string[]; children: Reac
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-slate-100 text-left text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+          <tr className="border-b-2 border-slate-900 text-left num text-[10.5px] font-medium text-slate-500 uppercase tracking-[0.12em]">
             {columns.map((c) => (
               <th key={c} className="py-3 px-3 whitespace-nowrap">
                 {c}
@@ -222,7 +264,7 @@ export function Table({ columns, children }: { columns: string[]; children: Reac
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100 [&>tr]:transition-colors [&>tr:hover]:bg-field/70">{children}</tbody>
+        <tbody className="divide-y divide-dashed divide-slate-200 [&>tr]:transition-colors [&>tr:hover]:bg-brand-50/60 [&>tr]:[animation:popUp_.45s_var(--ease)_both]">{children}</tbody>
       </table>
     </div>
   )
@@ -241,17 +283,17 @@ export function Modal({
 }) {
   return (
     <div
-      className="fixed inset-0 bg-slate-900/30 backdrop-blur-sm flex items-start sm:items-center justify-center z-50 p-3 sm:p-4 overflow-y-auto"
+      className="fixed inset-0 bg-slate-900/40 backdrop-blur-[2px] flex items-start sm:items-center justify-center z-50 p-3 sm:p-4 overflow-y-auto"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
-        className={`bg-white rounded-3xl shadow-[0_30px_80px_-30px_rgba(15,23,42,0.45)] w-full ${
+        className={`bg-sheet rounded-2xl border border-slate-900 shadow-[6px_6px_0_#191812] w-full ${
           wide ? 'max-w-3xl' : 'max-w-lg'
         } my-4 max-h-[92vh] overflow-y-auto soft-scroll`}
-        style={{ animation: 'popUp .2s ease both' }}
+        style={{ animation: 'sheetIn .45s var(--ease) both' }}
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 sticky top-0 bg-white/95 backdrop-blur z-10">
-          <h3 className="font-semibold text-slate-900">{title}</h3>
+        <div className="flex items-center justify-between px-6 py-4 border-b border-dashed border-slate-300 sticky top-0 bg-sheet/95 backdrop-blur z-10">
+          <h3 className="text-lg font-semibold tracking-tight text-slate-900">{title}</h3>
           <button
             onClick={onClose}
             className="w-8 h-8 grid place-items-center rounded-full bg-field text-slate-500 hover:text-slate-900 text-xl leading-none"
@@ -288,7 +330,7 @@ export function Field({
 }
 
 export const inputCls =
-  'w-full rounded-xl bg-field border border-transparent px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition focus:outline-none focus:bg-white focus:border-brand-300 focus:ring-4 focus:ring-brand-500/10'
+  'w-full rounded-lg bg-sheet border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition focus:outline-none focus:border-slate-900 focus:shadow-[3px_3px_0_#3137dc]'
 
 export function Select({
   value,
@@ -316,7 +358,7 @@ export function ProgressBar({
   tone?: 'brand' | 'green' | 'amber' | 'red'
 }) {
   const bar: Record<string, string> = {
-    brand: 'bg-brand-500',
+    brand: 'bg-brand-600',
     green: 'bg-emerald-500',
     amber: 'bg-amber-500',
     red: 'bg-red-500'
@@ -328,9 +370,9 @@ export function ProgressBar({
     return () => cancelAnimationFrame(t)
   }, [target])
   return (
-    <div className="w-full h-2 bg-field rounded-full overflow-hidden">
+    <div className="w-full h-2 rounded-sm overflow-hidden border border-slate-300 bg-[repeating-linear-gradient(90deg,transparent_0_5px,rgba(25,24,18,0.08)_5px_6px)]">
       <div
-        className={`h-full rounded-full ${bar[tone]} transition-[width] duration-700 ease-out`}
+        className={`h-full ${bar[tone]} transition-[width] duration-1000 ease-out`}
         style={{ width: `${w}%` }}
       />
     </div>
@@ -340,7 +382,7 @@ export function ProgressBar({
 export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
   return (
     <div
-      className="rounded-full bg-brand-100 text-brand-700 font-semibold flex items-center justify-center shrink-0"
+      className="rounded-full bg-brand-100 text-brand-800 font-semibold flex items-center justify-center shrink-0 ring-1 ring-slate-900/80"
       style={{ width: size, height: size, fontSize: size * 0.4 }}
     >
       {initials(name)}
@@ -358,13 +400,13 @@ export function Tabs({
   onChange: (t: string) => void
 }) {
   return (
-    <div className="glass-card inline-flex max-w-full gap-1 rounded-full p-1.5 mb-4 overflow-x-auto soft-scroll">
+    <div className="inline-flex max-w-full gap-1 mb-4 overflow-x-auto soft-scroll border-b border-slate-300">
       {tabs.map((t) => (
         <button
           key={t}
           onClick={() => onChange(t)}
-          className={`px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition-colors ${
-            active === t ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:text-slate-900 hover:bg-field'
+          className={`relative px-3.5 py-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors -mb-px border-b-2 ${
+            active === t ? 'border-brand-600 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-900'
           }`}
         >
           {t}
@@ -399,9 +441,10 @@ export function AccessDeniedNotice() {
 export function Toast({ message, onClose }: { message: string; onClose: () => void }) {
   return (
     <div
-      className="fixed bottom-4 right-4 z-[60] bg-slate-900 text-white text-sm rounded-full pl-5 pr-3 py-2.5 shadow-[0_16px_32px_-12px_rgba(15,23,42,0.6)] flex items-center gap-3 max-w-sm"
-      style={{ animation: 'popUp .2s ease both' }}
+      className="fixed bottom-4 right-4 z-[60] bg-slate-900 text-white text-sm rounded-lg pl-4 pr-3 py-2.5 shadow-[4px_4px_0_#3137dc] flex items-center gap-3 max-w-sm"
+      style={{ animation: 'sheetIn .35s var(--ease) both' }}
     >
+      <span className="live-dot shrink-0 bg-white" />
       <span>{message}</span>
       <button onClick={onClose} className="text-slate-400 hover:text-white shrink-0">
         &times;
@@ -427,9 +470,9 @@ export function BarChart({
 }) {
   const max = Math.max(1, ...data.map((d) => d.value))
   const palette: Record<string, [string, string]> = {
-    brand: ['#fb8a4c', '#e8461e'],
-    blue: ['#60a5fa', '#2563eb'],
-    amber: ['#fbbf24', '#d97706']
+    brand: ['#6c78fb', '#3137dc'],
+    blue: ['#6c78fb', '#4a52f0'],
+    amber: ['#f0b64a', '#d99a1c']
   }
   const [top, bot] = palette[tone]
   const plot = height - 40
@@ -438,14 +481,14 @@ export function BarChart({
     <div className="relative min-w-0" style={{ height }}>
       <div className="absolute left-0 right-0 pointer-events-none" style={{ top: 16, bottom: 20 }}>
         {[0, 1, 2, 3].map((k) => (
-          <div key={k} className="absolute left-0 right-0 border-t border-slate-200/70" style={{ top: `${k * 33.34}%` }} />
+          <div key={k} className="absolute left-0 right-0 border-t border-dashed border-slate-300" style={{ top: `${k * 33.34}%` }} />
         ))}
       </div>
       <div className="relative flex items-end gap-1.5 sm:gap-2 h-full">
         {data.map((d, i) => (
           <div key={i} className="flex-1 min-w-0 h-full flex flex-col items-center justify-end gap-1 group/bar">
             <span
-              className="hidden sm:block text-[10px] text-slate-400 tabular-nums whitespace-nowrap"
+              className="hidden sm:block num text-[9.5px] text-slate-500 whitespace-nowrap"
               style={{ animation: 'popUp .4s ease both', animationDelay: `${i * 45 + 260}ms` }}
             >
               {format(d.value)}
@@ -460,7 +503,7 @@ export function BarChart({
                 title={`${d.label}: ${format(d.value)}`}
               />
             </div>
-            <span className="text-[10px] text-slate-500 truncate w-full text-center">{d.label}</span>
+            <span className="num text-[9.5px] uppercase text-slate-500 truncate w-full text-center">{d.label}</span>
           </div>
         ))}
       </div>
@@ -472,7 +515,7 @@ export function Sparkline({
   values,
   width = 240,
   height = 56,
-  stroke = '#e8461e'
+  stroke = '#3137dc'
 }: {
   values: number[]
   width?: number
@@ -534,10 +577,10 @@ export function DonutChart({
     <svg width={size} height={size} className="overflow-visible">
       <g style={{ animation: 'donutSpin .8s cubic-bezier(.22,.85,.25,1) both', transformOrigin: `${cx}px ${cy}px` }}>
         {arcs.map((a, i) => (
-          <path key={i} d={a.d} fill={a.color} stroke="white" strokeWidth={2} />
+          <path key={i} d={a.d} fill={a.color} stroke="#191812" strokeWidth={1} />
         ))}
       </g>
-      <circle cx={cx} cy={cy} r={r * 0.58} fill="white" />
+      <circle cx={cx} cy={cy} r={r * 0.58} fill="#fffdf8" stroke="#191812" strokeWidth={1} />
     </svg>
   )
 }
