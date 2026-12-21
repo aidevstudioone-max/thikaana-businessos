@@ -100,7 +100,7 @@ export default function Invoices() {
           <p className="text-xs font-medium text-slate-500 mb-1">Line items</p>
           {draft.lines.map((l, i) => (
             <div key={i} className="grid grid-cols-[1fr_56px_80px_52px_48px] gap-1.5 mb-1.5">
-              <Select value={l.productId} onChange={(v) => { const p = products.find((x) => x.id === v); setLine(i, { productId: v, description: p?.name ?? '', rate: p?.sellingPrice ?? 0, gstRate: p?.gstRate ?? 18 }) }}><option value="">Product…</option>{products.slice(0, 300).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select>
+              <Select value={l.productId} onChange={(v) => { const p = products.find((x) => x.id === v); setLine(i, { productId: v, description: p?.name ?? '', rate: p?.sellingPrice ?? 0, gstRate: p?.gstRate ?? 18 }) }}><option value="">Product…</option>{[...products].sort((a, b) => a.name.localeCompare(b.name)).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select>
               <input type="number" title="Qty" className={inputCls} value={l.qty} onChange={(e) => setLine(i, { qty: Number(e.target.value) })} />
               <input type="number" title="Rate" className={inputCls} value={l.rate} onChange={(e) => setLine(i, { rate: Number(e.target.value) })} />
               <input type="number" title="Disc %" className={inputCls} value={l.discountPct} onChange={(e) => setLine(i, { discountPct: Number(e.target.value) })} />

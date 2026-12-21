@@ -23,3 +23,10 @@ export default function Gate({
   if (!selfService && !can(moduleId, action)) return <AccessDeniedNotice />
   return <>{children}</>
 }
+
+/** Company-admin pages (users, roles, modules, settings…): Company Owner or Super Admin only. */
+export function OwnerGate({ children }: { children: React.ReactNode }) {
+  const { role, isSuperAdmin } = useAuth()
+  if (role?.id !== 'role_owner' && !isSuperAdmin) return <AccessDeniedNotice />
+  return <>{children}</>
+}

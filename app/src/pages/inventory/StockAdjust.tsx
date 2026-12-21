@@ -69,7 +69,7 @@ export default function StockAdjust() {
       <div className="grid lg:grid-cols-2 gap-4">
         <Card className="p-4">
           <Field label="Product" required>
-            <Select value={productId} onChange={setProductId}><option value="">Select product…</option>{products.slice(0, 400).map((p) => <option key={p.id} value={p.id}>{p.name} ({p.sku})</option>)}</Select>
+            <Select value={productId} onChange={setProductId}><option value="">Select product…</option>{[...products].sort((a, b) => a.name.localeCompare(b.name)).map((p) => <option key={p.id} value={p.id}>{p.name} ({p.sku})</option>)}</Select>
           </Field>
           <Field label="Warehouse" required>
             <Select value={warehouseId} onChange={setWarehouseId}>{warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</Select>

@@ -4,7 +4,7 @@ import { AuthProvider, useAuth } from './context/AuthContext'
 import { ModuleProvider } from './context/ModuleContext'
 import Layout from './components/Layout'
 import PortalLayout from './components/PortalLayout'
-import Gate from './components/Gate'
+import Gate, { OwnerGate } from './components/Gate'
 import { PLATFORM_NAV } from './lib/nav'
 
 import Login from './pages/Login'
@@ -152,13 +152,13 @@ function AdminRoutes() {
       <Route path="/me/profile" element={<Gate moduleId="employees" selfService><MyProfile /></Gate>} />
 
       <Route path="/notifications" element={<NotificationsPage />} />
-      <Route path="/admin/modules" element={<Modules />} />
-      <Route path="/admin/users" element={<Users />} />
-      <Route path="/admin/roles" element={<Roles />} />
-      <Route path="/admin/company" element={<CompanyProfile />} />
-      <Route path="/admin/settings" element={<SettingsPage />} />
+      <Route path="/admin/modules" element={<OwnerGate><Modules /></OwnerGate>} />
+      <Route path="/admin/users" element={<OwnerGate><Users /></OwnerGate>} />
+      <Route path="/admin/roles" element={<OwnerGate><Roles /></OwnerGate>} />
+      <Route path="/admin/company" element={<OwnerGate><CompanyProfile /></OwnerGate>} />
+      <Route path="/admin/settings" element={<OwnerGate><SettingsPage /></OwnerGate>} />
       <Route path="/appearance" element={<AppearancePage />} />
-      <Route path="/admin/audit" element={<AuditLog />} />
+      <Route path="/admin/audit" element={<OwnerGate><AuditLog /></OwnerGate>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Route>
   )

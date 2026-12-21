@@ -87,7 +87,7 @@ export default function Transfers() {
           <p className="text-xs font-medium text-slate-500 mb-1">Lines</p>
           {draft.lines.map((l, i) => (
             <div key={i} className="flex gap-2 mb-2">
-              <Select value={l.productId} onChange={(v) => setDraft({ ...draft, lines: draft.lines.map((x, xi) => (xi === i ? { ...x, productId: v } : x)) })} className="flex-1"><option value="">Product…</option>{products.slice(0, 300).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select>
+              <Select value={l.productId} onChange={(v) => setDraft({ ...draft, lines: draft.lines.map((x, xi) => (xi === i ? { ...x, productId: v } : x)) })} className="flex-1"><option value="">Product…</option>{[...products].sort((a, b) => a.name.localeCompare(b.name)).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select>
               <input type="number" className={inputCls + ' w-24'} value={l.qty} onChange={(e) => setDraft({ ...draft, lines: draft.lines.map((x, xi) => (xi === i ? { ...x, qty: Number(e.target.value) } : x)) })} />
             </div>
           ))}
