@@ -53,7 +53,15 @@ export function RollNumber({ value, duration = 900 }: { value: string; duration?
     return () => cancelAnimationFrame(raf)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value])
-  return <span className="num">{shown}</span>
+  const parts = /^([^\d-]*)(-?[\d,]+(?:\.\d+)?)(.*)$/.exec(shown)
+  if (!parts) return <span className="fig">{shown}</span>
+  return (
+    <span className="fig">
+      {parts[1] && <span className="fig-cur">{parts[1]}</span>}
+      {parts[2]}
+      {parts[3] && <span className="fig-unit">{parts[3]}</span>}
+    </span>
+  )
 }
 
 export function PageHeader({
@@ -69,7 +77,7 @@ export function PageHeader({
     <div className="flex items-end justify-between gap-4 mb-6 flex-wrap pb-4 border-b border-dashed border-slate-300" style={{ animation: 'popUp .5s var(--ease) both' }}>
       <div className="min-w-0">
         <span className="num block text-[11px] uppercase tracking-[0.14em] text-slate-400 mb-2">
-          {new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })} · Ledger
+          {new Date().toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}
         </span>
         <h1 className="text-[28px] sm:text-[38px] leading-[1.02] font-semibold tracking-[-0.035em] text-slate-900">
           {title}

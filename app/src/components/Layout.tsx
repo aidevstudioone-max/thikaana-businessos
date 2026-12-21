@@ -137,7 +137,7 @@ export default function Layout() {
   const renderSidebar = (collapsed: boolean) => (
     <aside className={`${collapsed ? 'side-collapsed' : ''} ${collapsible ? 'side-floating' : ''} w-full shrink-0 glass-card rounded-2xl text-slate-700 flex flex-col h-full bg-[linear-gradient(transparent_31px,rgba(49,55,220,0.07)_32px)] bg-[length:100%_32px]`}>
       <div className="h-16 flex items-center gap-2.5 px-[18px] shrink-0 border-b border-dashed border-slate-300 mb-2 overflow-hidden">
-        <span className="grid place-items-center w-9 h-9 rounded-lg bg-brand-600 text-white font-bold text-sm border border-slate-900 ink-shadow-xs num">
+        <span className="grid place-items-center w-9 h-9 shrink-0 rounded-lg bg-brand-600 text-white font-bold text-sm border border-slate-900 ink-shadow-xs num">
           T/
         </span>
         <span className="leading-tight side-label">

@@ -3,11 +3,24 @@ import { Card, PageHeader } from '../../components/ui'
 import { useUiPrefs, type Theme } from '../../lib/uiprefs'
 
 const THEMES: { id: Theme; name: string; blurb: string }[] = [
-  { id: 'glass', name: 'Glass', blurb: 'Deep navy, frosted panels and a slow sapphire-and-amber glow.' },
+  { id: 'light', name: 'White', blurb: 'Clean white glass on a soft sapphire-and-amber glow. The default.' },
+  { id: 'glass', name: 'Midnight', blurb: 'Deep navy, frosted panels and a glowing dashboard.' },
   { id: 'ledger', name: 'Ledger', blurb: 'Warm graph paper, ink lines and rubber-stamp statuses.' }
 ]
 
 function Swatch({ id }: { id: Theme }) {
+  if (id === 'light') {
+    return (
+      <div className="relative h-28 rounded-xl overflow-hidden bg-[#f6f8fc] border border-slate-200">
+        <span className="absolute -left-6 -top-10 w-32 h-32 rounded-full bg-[#3458eb] opacity-20 blur-2xl" />
+        <span className="absolute -right-6 -bottom-12 w-28 h-28 rounded-full bg-[#f59e0b] opacity-20 blur-2xl" />
+        <span className="absolute left-3 top-3 bottom-3 w-8 rounded-lg bg-white shadow-sm" />
+        <span className="absolute left-14 top-3 right-3 h-9 rounded-lg bg-gradient-to-br from-[#2b56ff] to-[#3f6bff] shadow" />
+        <span className="absolute left-14 top-14 w-[38%] bottom-3 rounded-lg bg-white shadow-sm" />
+        <span className="absolute right-3 top-14 w-[30%] bottom-3 rounded-lg bg-white shadow-sm" />
+      </div>
+    )
+  }
   if (id === 'glass') {
     return (
       <div className="relative h-28 rounded-xl overflow-hidden bg-[#070b18]">
@@ -57,7 +70,7 @@ export function AppearanceCard() {
       </div>
       <p className="text-sm text-slate-500 mb-4">Choose how BusinessOS looks and how the side menu behaves.</p>
 
-      <div className="grid sm:grid-cols-2 gap-3 mb-5" role="radiogroup" aria-label="Theme">
+      <div className="grid sm:grid-cols-3 gap-3 mb-5" role="radiogroup" aria-label="Theme">
         {THEMES.map((t) => {
           const active = prefs.theme === t.id
           return (
