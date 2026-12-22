@@ -357,3 +357,9 @@ html[data-theme='glass'] .side-floating .text-slate-400 { color: rgb(var(--slate
   .no-print { display: none !important; }
   .stamp { animation: none; mix-blend-mode: normal; }
 }
+
+/* Touch screens: give small table actions and header icons a finger-sized hit area. */
+@media (pointer: coarse) {
+  table td a, table td button { display: inline-flex; align-items: center; min-height: 34px; padding-inline: 4px; }
+  header button { min-width: 40px; min-height: 40px; }
+}
