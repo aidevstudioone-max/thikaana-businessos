@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { initials } from '../lib/format'
 
 export {
@@ -289,7 +290,9 @@ export function Modal({
   children: React.ReactNode
   wide?: boolean
 }) {
-  return (
+  // Rendered into <body>: the animated page wrapper would otherwise become the
+  // reference box for position:fixed and push the form off screen on long pages.
+  return createPortal(
     <div
       className="fixed inset-0 bg-slate-900/40 backdrop-blur-[2px] flex items-start sm:items-center justify-center z-50 p-3 sm:p-4 overflow-y-auto"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
@@ -311,7 +314,8 @@ export function Modal({
         </div>
         <div className="p-6">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
 
@@ -447,7 +451,7 @@ export function AccessDeniedNotice() {
 }
 
 export function Toast({ message, onClose }: { message: string; onClose: () => void }) {
-  return (
+  return createPortal(
     <div
       className="fixed bottom-4 right-4 z-[60] bg-slate-900 text-white text-sm rounded-lg pl-4 pr-3 py-2.5 ink-shadow-brand flex items-center gap-3 max-w-sm"
       style={{ animation: 'sheetIn .35s var(--ease) both' }}
@@ -457,7 +461,8 @@ export function Toast({ message, onClose }: { message: string; onClose: () => vo
       <button onClick={onClose} className="text-slate-400 hover:text-white shrink-0">
         &times;
       </button>
-    </div>
+    </div>,
+    document.body
   )
 }
 

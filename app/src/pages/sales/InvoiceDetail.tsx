@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { COLLECTIONS, genId, getAll, load, saveAll } from '../../lib/db'
 import { useAuth } from '../../context/AuthContext'
 import { logAudit } from '../../lib/audit'
+import { signedCurrency } from '../../lib/docmath'
 import { productName } from '../../lib/selectors'
 import { Button, Card, currency, EmptyState, fmtDate, inputCls, PageHeader, StatusBadge, Table, Toast } from '../../components/ui'
 import type { Company, Customer, Invoice, PaymentReceipt } from '../../lib/types'
@@ -104,7 +105,7 @@ export default function InvoiceDetail() {
                   <div className="flex justify-between"><span className="text-slate-500">SGST</span><span>{currency(inv.sgst)}</span></div>
                 </>
               )}
-              <div className="flex justify-between"><span className="text-slate-500">Round off</span><span>{currency(inv.roundOff)}</span></div>
+              <div className="flex justify-between"><span className="text-slate-500">Round off</span><span>{signedCurrency(inv.roundOff)}</span></div>
               <div className="flex justify-between font-bold text-base border-t border-slate-200 pt-1"><span>Total</span><span>{currency(inv.total)}</span></div>
               <div className="flex justify-between text-emerald-600"><span>Paid</span><span>{currency(inv.amountPaid)}</span></div>
               <div className="flex justify-between font-semibold text-red-600"><span>Balance due</span><span>{currency(Math.max(0, due))}</span></div>

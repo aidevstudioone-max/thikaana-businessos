@@ -1,3 +1,4 @@
+import { currency } from './format'
 import type { DocLine } from './types'
 
 export interface DocTotals {
@@ -34,4 +35,9 @@ export function splitGst(taxTotal: number, interState: boolean) {
   return interState
     ? { cgst: 0, sgst: 0, igst: Math.round(taxTotal) }
     : { cgst: Math.round(taxTotal / 2), sgst: Math.round(taxTotal / 2), igst: 0 }
+}
+
+/** Round off can go either way: shows -₹1 rather than ₹-1. */
+export function signedCurrency(n: number): string {
+  return n < 0 ? `-${currency(-n)}` : currency(n)
 }

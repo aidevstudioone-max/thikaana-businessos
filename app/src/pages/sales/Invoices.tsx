@@ -4,7 +4,7 @@ import { COLLECTIONS, genId, getAll } from '../../lib/db'
 import { useCollection } from '../../lib/useCollection'
 import { useAuth } from '../../context/AuthContext'
 import { logAudit } from '../../lib/audit'
-import { computeTotals, splitGst } from '../../lib/docmath'
+import { computeTotals, signedCurrency, splitGst } from '../../lib/docmath'
 import { customerName, employeeName } from '../../lib/selectors'
 import { load } from '../../lib/db'
 import { Button, Card, currency, EmptyState, Field, fmtDate, inputCls, Modal, PageHeader, Select, StatCard, StatusBadge, Table } from '../../components/ui'
@@ -45,9 +45,11 @@ export default function Invoices() {
     const t = computeTotals(d.lines)
     const inter = !!cust && cust.state !== company.state
     const { cgst, sgst, igst } = splitGst(t.taxTotal, inter)
-    const raw = t.taxableValue + t.taxTotal
-    const total = settings.enableRoundOff ? Math.round(raw) : raw
-    return { ...d, subtotal: t.subtotal, discountTotal: t.discountTotal, cgst, sgst, igst, roundOff: Math.round(total - raw), total, placeOfSupply: cust?.state ?? d.placeOfSupply }
+    // CGST and SGST are each rounded to the rupee, so the printed lines can differ
+    // from the exact total by a rupee. Round off carries that difference.
+    const lineSum = t.subtotal - t.discountTotal + cgst + sgst + igst
+    const total = settings.enableRoundOff ? t.taxableValue + t.taxTotal : lineSum
+    return { ...d, subtotal: t.subtotal, discountTotal: t.discountTotal, cgst, sgst, igst, roundOff: total - lineSum, total, placeOfSupply: cust?.state ?? d.placeOfSupply }
   }
   const setLine = (i: number, patch: Partial<DocLine>) =>
     setDraft((d) => (d ? recalc({ ...d, lines: d.lines.map((l, li) => (li === i ? { ...l, ...patch } : l)) }) : d))
@@ -111,7 +113,7 @@ export default function Invoices() {
           <div className="text-right text-sm mt-3 space-y-0.5">
             <p>Taxable <b>{currency(draft.subtotal - draft.discountTotal)}</b></p>
             {draft.igst > 0 ? <p>IGST <b>{currency(draft.igst)}</b></p> : <p>CGST + SGST <b>{currency(draft.cgst + draft.sgst)}</b></p>}
-            <p>Round off <b>{currency(draft.roundOff)}</b></p>
+            <p>Round off <b>{signedCurrency(draft.roundOff)}</b></p>
             <p className="text-base">Total <b>{currency(draft.total)}</b></p>
           </div>
           <div className="flex justify-end gap-2 mt-3">
